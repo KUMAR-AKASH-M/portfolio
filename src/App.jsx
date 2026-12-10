@@ -1,45 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin'
 import { Draggable } from 'gsap/Draggable'
 import { InertiaPlugin } from 'gsap/InertiaPlugin'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import SplitText from './bits/SplitText'
 import Magnet from './bits/Magnet'
-import SpotlightCard from './bits/SpotlightCard'
-import './bits/SpotlightCard.css'
 
-gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin, Draggable, InertiaPlugin, useGSAP)
-
-const ROLES = [
-  'Software Developer',
-  'Open Source Contributor',
-  'Full-Stack Developer',
-  'CS Student @ LPU',
-]
+gsap.registerPlugin(ScrollTrigger, Draggable, InertiaPlugin, useGSAP)
 
 const HERO_IMG = `${import.meta.env.BASE_URL}media-generation-hero-illustration-0-105e4927-9e1f-4c4e-932f-4a7b3f8cb16b.png`
 const HERO_IMG_ALT = `${import.meta.env.BASE_URL}hero-illustration-wave.png`
 
-const MARQUEE_WORDS = [
-  'Software Developer',
-  'Open Source Contributor',
-  'Full-Stack Developer',
-  'React',
-  'TypeScript',
-  'JupyterLab',
-  'Building in Public',
-]
-
 const CHAPTERS = [
   { key: 'hero', selector: '.hero', label: 'Hero' },
   { key: 'about', selector: '#about', label: 'About' },
-  { key: 'timeline', selector: '#timeline', label: 'Timeline' },
-  { key: 'projects', selector: '#projects', label: 'Projects' },
   { key: 'opensource', selector: '#opensource', label: 'Open Source' },
+  { key: 'projects', selector: '#projects', label: 'Projects' },
   { key: 'skills', selector: '#skills', label: 'Skills' },
+  { key: 'timeline', selector: '#timeline', label: 'Timeline' },
   { key: 'training', selector: '#training', label: 'Training' },
   { key: 'contact', selector: '#contact', label: 'Contact' },
 ]
@@ -76,98 +56,14 @@ function Reveal({ children, className = '', delay = 0, ...rest }) {
   )
 }
 
-function ScrambleHeading({ statement }) {
-  const ref = useRef(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const st = ScrollTrigger.create({
-      trigger: el,
-      start: 'top 85%',
-      once: true,
-      onEnter: () => {
-        gsap.to(el, {
-          duration: 1.1,
-          ease: 'none',
-          scrambleText: {
-            text: statement,
-            chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#<>/*',
-            revealDelay: 0.15,
-            speed: 0.5,
-          },
-        })
-      },
-    })
-    return () => st.kill()
-  }, [statement])
-
-  return (
-    <h2 ref={ref} className="section-title">
-      {statement}
-    </h2>
-  )
-}
-
-function SectionHeading({ index, statement, reduced }) {
+function SectionHeading({ index, statement }) {
   return (
     <Reveal>
       <p className="section-kicker">
         <span className="red-dot-small" /> {index}
       </p>
-      {reduced ? (
-        <h2 className="section-title">{statement}</h2>
-      ) : (
-        <ScrambleHeading statement={statement} />
-      )}
+      <h2 className="section-title">{statement}</h2>
     </Reveal>
-  )
-}
-
-function Preloader({ onDone }) {
-  const rootRef = useRef(null)
-  const countRef = useRef(null)
-  const barRef = useRef(null)
-  const doneRef = useRef(onDone)
-  doneRef.current = onDone
-
-  useEffect(() => {
-    const obj = { v: 0 }
-    const tween = gsap.to(obj, {
-      v: 100,
-      duration: 1.2,
-      ease: 'power2.inOut',
-      onUpdate: () => {
-        if (countRef.current) {
-          countRef.current.textContent = `${String(Math.round(obj.v)).padStart(3, '0')}%`
-        }
-        if (barRef.current) {
-          barRef.current.style.transform = `scaleX(${obj.v / 100})`
-        }
-      },
-      onComplete: () => {
-        gsap.to(rootRef.current, {
-          opacity: 0,
-          duration: 0.4,
-          ease: 'power2.out',
-          onComplete: () => doneRef.current(),
-        })
-      },
-    })
-    return () => tween.kill()
-  }, [])
-
-  return (
-    <div className="preloader" ref={rootRef} aria-hidden="true">
-      <p className="preloader-kicker">Kumar Akash</p>
-      <p className="preloader-title">PORTFOLIO</p>
-      <div className="preloader-bar">
-        <div ref={barRef} className="preloader-bar-fill" />
-      </div>
-      <p className="preloader-count" ref={countRef}>
-        000%
-      </p>
-    </div>
   )
 }
 
@@ -321,35 +217,13 @@ const TIMELINE = [
   },
 ]
 
-const PROJECTS = [
+const FEATURED_PROJECTS = [
   {
     name: 'Micro-metaverse',
     desc: 'Walkable 3D mini-metaverse of the LPU campus with avatar, proximity chat and voice; universal locations via Mapbox Geocoding and shareable links.',
     tags: ['React', 'Vite', 'Mapbox', 'Three.js'],
     repo: 'https://github.com/KUMAR-AKASH-M/micro-metaverse',
     art: 'globe',
-  },
-  {
-    name: 'Veyra',
-    desc: 'Decentralized betting platform on Solana.',
-    tags: ['Solana', 'Anchor', 'Rust', 'Next.js', 'TypeScript'],
-    repo: 'https://github.com/KUMAR-AKASH-M/Veyra',
-    art: 'chart',
-  },
-  {
-    name: 'VartaCast',
-    desc: 'Riverside-style remote recording studio for podcasts.',
-    tags: ['Next.js', 'React', 'Node.js', 'MongoDB', 'Socket.IO'],
-    repo: 'https://github.com/KUMAR-AKASH-M/VartaCast',
-    art: 'mic',
-  },
-  {
-    name: 'Timetable Planner',
-    desc: 'Personal timetable and clash detection with alternative-section suggestions.',
-    tags: ['React', 'Vite'],
-    repo: 'https://github.com/KUMAR-AKASH-M/timetable-planner',
-    live: 'https://kumar-akash-m.github.io/timetable-planner/',
-    art: 'calendar',
   },
   {
     name: 'TapTag',
@@ -359,11 +233,33 @@ const PROJECTS = [
     art: 'nfc',
   },
   {
+    name: 'VartaCast',
+    desc: 'Riverside-style remote recording studio for podcasts.',
+    tags: ['Next.js', 'React', 'Node.js', 'MongoDB', 'Socket.IO'],
+    repo: 'https://github.com/KUMAR-AKASH-M/VartaCast',
+    art: 'mic',
+  },
+]
+
+const MORE_PROJECTS = [
+  {
+    name: 'Veyra',
+    desc: 'Decentralized betting platform on Solana.',
+    tags: ['Solana', 'Anchor', 'Rust', 'Next.js', 'TypeScript'],
+    repo: 'https://github.com/KUMAR-AKASH-M/Veyra',
+  },
+  {
+    name: 'Timetable Planner',
+    desc: 'Personal timetable and clash detection with alternative-section suggestions.',
+    tags: ['React', 'Vite'],
+    repo: 'https://github.com/KUMAR-AKASH-M/timetable-planner',
+    live: 'https://kumar-akash-m.github.io/timetable-planner/',
+  },
+  {
     name: 'many-minds',
     desc: 'Offline multi-model agent CLI — several small specialist models working together.',
     tags: ['Python', 'CLI'],
     repo: 'https://github.com/KUMAR-AKASH-M/many-minds',
-    art: 'nodes',
   },
 ]
 
@@ -405,9 +301,9 @@ const TRAINING = [
 ]
 
 export default function App() {
-  const [roleIndex, setRoleIndex] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeChapter, setActiveChapter] = useState(0)
+  const [waving, setWaving] = useState(false)
   const [reducedMotion] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -418,17 +314,40 @@ export default function App() {
       typeof window !== 'undefined' &&
       window.matchMedia('(pointer: fine)').matches
   )
-  const [loaded, setLoaded] = useState(reducedMotion)
+  const [wideScreen] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth > 768
+  )
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
   const progressRef = useRef(null)
+  const waveTimerRef = useRef(null)
 
+  // Preload the waving illustration so the hover/tap swap is instant
   useEffect(() => {
-    const timer = setInterval(() => {
-      setRoleIndex((i) => (i + 1) % ROLES.length)
-    }, 2400)
-    return () => clearInterval(timer)
+    const img = new Image()
+    img.src = HERO_IMG_ALT
   }, [])
+
+  // Tap-to-wave: on touch screens the illustration waves once shortly
+  // after load, then waves again on every tap
+  useEffect(() => {
+    if (reducedMotion || finePointer) return undefined
+    const start = setTimeout(() => {
+      setWaving(true)
+      waveTimerRef.current = setTimeout(() => setWaving(false), 1200)
+    }, 400)
+    return () => {
+      clearTimeout(start)
+      clearTimeout(waveTimerRef.current)
+    }
+  }, [reducedMotion, finePointer])
+
+  const triggerWave = () => {
+    if (reducedMotion) return
+    setWaving(true)
+    clearTimeout(waveTimerRef.current)
+    waveTimerRef.current = setTimeout(() => setWaving(false), 1200)
+  }
 
   // Chapter indicator: the section crossing the middle band of the viewport wins
   useEffect(() => {
@@ -448,9 +367,10 @@ export default function App() {
     return () => observer.disconnect()
   }, [])
 
-  // Draggable skill stickers (fine pointers only)
+  // Draggable skill stickers (fine pointers on wide screens only — on
+  // phones the chips are a static pill grid so they never hijack scrolling)
   useEffect(() => {
-    if (reducedMotion || !finePointer) return undefined
+    if (reducedMotion || !finePointer || !wideScreen) return undefined
     // Bounds are each group's own chip list, not the whole skills grid:
     // the grid-level bounds made Draggable clamp the last row of the last
     // group up by 70px on load (its Reveal wrapper is still translated
@@ -474,7 +394,7 @@ export default function App() {
       )
     })
     return () => instances.forEach((i) => i.kill())
-  }, [reducedMotion, finePointer])
+  }, [reducedMotion, finePointer, wideScreen])
 
   useGSAP(
     () => {
@@ -500,44 +420,7 @@ export default function App() {
         },
       })
 
-      // Hero illustration drifts down gently as you scroll away
-      gsap.to('.hero-illustration-wrap', {
-        yPercent: 10,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '.hero',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      })
-
-      // Marquee runs on GSAP so it can speed up with scroll velocity
-      const trackTween = gsap.to('.marquee-track', {
-        xPercent: -50,
-        ease: 'none',
-        duration: 26,
-        repeat: -1,
-      })
-      let decay
-      const onScroll = ({ velocity }) => {
-        const boost = Math.min(Math.abs(velocity) * 0.12, 3)
-        gsap.to(trackTween, {
-          timeScale: 1 + boost,
-          duration: 0.25,
-          overwrite: 'auto',
-        })
-        clearTimeout(decay)
-        decay = setTimeout(
-          () => gsap.to(trackTween, { timeScale: 1, duration: 0.6 }),
-          150
-        )
-      }
-      lenis.on('scroll', onScroll)
-
       return () => {
-        clearTimeout(decay)
-        lenis.off('scroll', onScroll)
         lenis.destroy()
         lenisRef.current = null
         gsap.ticker.remove(raf)
@@ -546,27 +429,38 @@ export default function App() {
     { scope: rootRef, dependencies: [reducedMotion] }
   )
 
-  // Hero intro runs only once the preloader has lifted
+  // Hero intro: first visit gets a short staggered entrance; return
+  // visits (sessionStorage flag set) render immediately, no replay
   useGSAP(
     () => {
-      if (reducedMotion || !loaded) return undefined
-      gsap.from('.hero-name, .hero-sub, .hero-badge, .hero-actions', {
-        y: 24,
-        opacity: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        stagger: 0.12,
-        delay: 0.15,
-      })
-      gsap.from('.hero-illustration-wrap', {
-        y: 48,
-        opacity: 0,
-        duration: 1,
-        ease: 'power3.out',
-        delay: 0.45,
-      })
+      if (reducedMotion) return undefined
+      let seen = false
+      try {
+        seen = sessionStorage.getItem('portfolio-visited') === '1'
+      } catch {
+        seen = false
+      }
+      if (seen) return undefined
+      try {
+        sessionStorage.setItem('portfolio-visited', '1')
+      } catch {
+        // storage unavailable — intro just replays next visit
+      }
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      tl.from('.hero-masthead', { y: 16, opacity: 0, duration: 0.4 })
+        .from('.hero-title', { y: 24, opacity: 0, duration: 0.45 }, '-=0.25')
+        .from(
+          '.hero-sub, .hero-actions',
+          { y: 16, opacity: 0, duration: 0.4, stagger: 0.08 },
+          '-=0.25'
+        )
+        .from(
+          '.hero-illustration-wrap',
+          { y: 32, opacity: 0, duration: 0.5 },
+          '-=0.3'
+        )
     },
-    { scope: rootRef, dependencies: [loaded, reducedMotion] }
+    { scope: rootRef, dependencies: [reducedMotion] }
   )
 
   const scrollToId = (e, id) => {
@@ -583,7 +477,6 @@ export default function App() {
 
   return (
     <div className="page" ref={rootRef}>
-      {!loaded && !reducedMotion && <Preloader onDone={() => setLoaded(true)} />}
       <CustomCursor enabled={!reducedMotion && finePointer} />
       <div className="scroll-progress" aria-hidden="true">
         <div ref={progressRef} className="scroll-progress-fill" />
@@ -613,79 +506,60 @@ export default function App() {
         </button>
         <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
           <a href="#about" onClick={(e) => scrollToId(e, '#about')}>About</a>
-          <a href="#timeline" onClick={(e) => scrollToId(e, '#timeline')}>Timeline</a>
-          <a href="#projects" onClick={(e) => scrollToId(e, '#projects')}>Projects</a>
           <a href="#opensource" onClick={(e) => scrollToId(e, '#opensource')}>Open Source</a>
+          <a href="#projects" onClick={(e) => scrollToId(e, '#projects')}>Projects</a>
+          <a href="#timeline" onClick={(e) => scrollToId(e, '#timeline')}>Timeline</a>
           <a href="#contact" onClick={(e) => scrollToId(e, '#contact')}>Contact</a>
         </nav>
       </header>
 
       <main id="top">
         <section className="hero">
-          <span className="hero-dot" aria-hidden="true" />
-          {reducedMotion ? (
-            <h1 className="hero-title">PORTFOLIO</h1>
-          ) : loaded ? (
-            <SplitText
-              tag="h1"
-              text="PORTFOLIO"
-              className="hero-title"
-              splitType="chars"
-              effect="rise"
-              trigger="load"
-              delay={45}
-              duration={1}
-            />
-          ) : (
-            <h1 className="hero-title" aria-hidden="true" style={{ visibility: 'hidden' }}>
-              PORTFOLIO
-            </h1>
-          )}
-          <p className="hero-name">Kumar Akash</p>
-          <p className="hero-role" key={roleIndex}>{ROLES[roleIndex]}</p>
-          <p className="hero-sub">
-            BTech CSE student building in public — open source, web apps, and
-            things that ship.
-          </p>
-          <p className="hero-badge">
-            <span className="hero-badge-dot" aria-hidden="true" />
-            Open to work · LPU, Punjab
-          </p>
-          <div className="hero-actions">
-            <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
-              <a className="btn btn-red" href="#projects" onClick={(e) => scrollToId(e, '#projects')}>See my work</a>
-            </Magnet>
-            <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
-              <a className="btn btn-outline" href="#contact" onClick={(e) => scrollToId(e, '#contact')}>Let&apos;s connect</a>
-            </Magnet>
+          <div className="hero-masthead">
+            <span>Portfolio · 2026–27</span>
+            <span>JupyterLab Contributor · Open to Internships &amp; GSoC &apos;27</span>
           </div>
-          <div className="hero-illustration-wrap">
-            <img
-              className="hero-illustration"
-              src={HERO_IMG}
-              alt="Illustration of Kumar Akash coding on a laptop"
-            />
-            <img
-              className="hero-illustration hero-illustration-alt"
-              src={HERO_IMG_ALT}
-              alt=""
-              aria-hidden="true"
-            />
+          <div className="hero-body">
+            <div className="hero-copy">
+              <h1 className="hero-title">Kumar Akash</h1>
+              <p className="hero-sub">
+                BTech CSE at LPU · Open-Source Contributor
+              </p>
+              <div className="hero-actions">
+                <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
+                  <a className="hero-cta hero-cta-primary" href="#opensource" onClick={(e) => scrollToId(e, '#opensource')}>View Open Source</a>
+                </Magnet>
+                <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
+                  <a className="hero-cta hero-cta-secondary" href="#projects" onClick={(e) => scrollToId(e, '#projects')}>Projects</a>
+                </Magnet>
+              </div>
+            </div>
+            <figure className="hero-figure">
+              <div
+                className={`hero-illustration-wrap${waving ? ' is-waving' : ''}`}
+                onClick={triggerWave}
+              >
+                <img
+                  className="hero-illustration"
+                  src={HERO_IMG}
+                  alt="Illustration of Kumar Akash coding on a laptop"
+                />
+                <img
+                  className="hero-illustration hero-illustration-alt"
+                  src={HERO_IMG_ALT}
+                  alt=""
+                  aria-hidden="true"
+                />
+              </div>
+              {!finePointer && (
+                <figcaption className="hero-wave-hint">Tap the illustration to wave</figcaption>
+              )}
+            </figure>
           </div>
         </section>
 
-        <div className="marquee marquee-js" aria-hidden="true">
-          <div className="marquee-track">
-            {[...MARQUEE_WORDS, ...MARQUEE_WORDS].map((w, i) => (
-              <span key={i} className="marquee-item">
-                {w} <i>•</i>
-              </span>
-            ))}
-          </div>
-        </div>
-
         <section id="about" className="section">
-          <SectionHeading index="01 — About" statement="Building in public." reduced={reducedMotion} />
+          <SectionHeading index="01 — About" statement="Building in public." />
           <Reveal>
             <p className="about-text">
               I&apos;m a BTech Computer Science student at Lovely Professional
@@ -705,61 +579,9 @@ export default function App() {
           </Reveal>
         </section>
 
-        <section id="timeline" className="section">
-          <SectionHeading index="02 — Timeline" statement="How I got here." reduced={reducedMotion} />
-          <ol className="timeline">
-            {TIMELINE.map((item, i) => (
-              <li key={item.title}>
-                <Reveal delay={i * 90}>
-                  <span className="timeline-period">{item.period}</span>
-                  <h3>{item.title}</h3>
-                  {item.place && <p className="timeline-place">{item.place}</p>}
-                  {item.detail && <p className="timeline-detail">{item.detail}</p>}
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="projects" className="section">
-          <SectionHeading index="03 — Projects" statement="Things I shipped." reduced={reducedMotion} />
-          <div className="project-grid">
-            {PROJECTS.map((p, i) => (
-              <Reveal key={p.name} className="project-card" delay={i * 90} data-cursor="VIEW">
-                <SpotlightCard
-                  className="project-spotlight"
-                  theme="dark"
-                  spotlightColor="rgba(226, 58, 46, 0.45)"
-                  intensity={0.45}
-                  spotlightSize={300}
-                >
-                  <div className="project-art">{ART[p.art]}</div>
-                  <h3>{p.name}</h3>
-                  <p>{p.desc}</p>
-                  <ul className="tags">
-                    {p.tags.map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                  <div className="project-links">
-                    <a href={p.repo} target="_blank" rel="noreferrer">
-                      GitHub →
-                    </a>
-                    {p.live && (
-                      <a href={p.live} target="_blank" rel="noreferrer">
-                        Live site →
-                      </a>
-                    )}
-                  </div>
-                </SpotlightCard>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
         <section id="opensource" className="section section-red">
           <div className="section-inner">
-            <SectionHeading index="04 — Open Source" statement="Merged upstream." reduced={reducedMotion} />
+            <SectionHeading index="02 — Open Source" statement="Merged upstream." />
             <Reveal>
               <div className="oss-card">
                 <h3>JupyterLab</h3>
@@ -783,9 +605,54 @@ export default function App() {
           </div>
         </section>
 
+        <section id="projects" className="section">
+          <SectionHeading index="03 — Projects" statement="Things I shipped." />
+          <div className="featured-list">
+            {FEATURED_PROJECTS.map((p, i) => (
+              <Reveal key={p.name} className="featured-card" delay={i * 90} data-cursor="VIEW">
+                <div className="featured-visual">{ART[p.art]}</div>
+                <div className="featured-body">
+                  <h3>{p.name}</h3>
+                  <p>{p.desc}</p>
+                  <ul className="tags">
+                    {p.tags.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                  <div className="project-links">
+                    <a href={p.repo} target="_blank" rel="noreferrer">
+                      GitHub →
+                    </a>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <h3 className="more-projects-title">More Projects</h3>
+          <ul className="more-projects">
+            {MORE_PROJECTS.map((p) => (
+              <li key={p.name} className="more-project">
+                <span className="more-project-name">{p.name}</span>
+                <span className="more-project-desc">{p.desc}</span>
+                <span className="more-project-tags">{p.tags.slice(0, 3).join(' · ')}</span>
+                <span className="more-project-links">
+                  <a href={p.repo} target="_blank" rel="noreferrer">
+                    GitHub →
+                  </a>
+                  {p.live && (
+                    <a href={p.live} target="_blank" rel="noreferrer">
+                      Live →
+                    </a>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section id="skills" className="section">
-          <SectionHeading index="05 — Skills" statement="Tools I reach for." reduced={reducedMotion} />
-          {finePointer && !reducedMotion && (
+          <SectionHeading index="04 — Skills" statement="Tools I reach for." />
+          {finePointer && !reducedMotion && wideScreen && (
             <p className="draggable-hint">Psst — the stickers below are draggable. Pull one off and drop it anywhere.</p>
           )}
           <div className="skill-groups">
@@ -802,8 +669,24 @@ export default function App() {
           </div>
         </section>
 
+        <section id="timeline" className="section">
+          <SectionHeading index="05 — Timeline" statement="How I got here." />
+          <ol className="timeline">
+            {TIMELINE.map((item, i) => (
+              <li key={item.title}>
+                <Reveal delay={i * 90}>
+                  <span className="timeline-period">{item.period}</span>
+                  <h3>{item.title}</h3>
+                  {item.place && <p className="timeline-place">{item.place}</p>}
+                  {item.detail && <p className="timeline-detail">{item.detail}</p>}
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+
         <section id="training" className="section">
-          <SectionHeading index="06 — Training &amp; Achievements" statement="Learning, proven." reduced={reducedMotion} />
+          <SectionHeading index="06 — Training &amp; Achievements" statement="Learning, proven." />
           <div className="training-list">
             {TRAINING.map((t, i) => (
               <Reveal key={t.title} className="training-item" delay={i * 90}>
