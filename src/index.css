@@ -155,7 +155,7 @@ a:hover {
 
 .hero-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
   align-items: end;
   gap: clamp(1.5rem, 4vw, 4rem);
   flex: 1;
@@ -172,7 +172,7 @@ a:hover {
 
 .hero-title {
   margin: 0;
-  font-size: clamp(3.25rem, 10vw, 7.5rem);
+  font-size: clamp(3.25rem, 10vw, 7rem);
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.02em;
