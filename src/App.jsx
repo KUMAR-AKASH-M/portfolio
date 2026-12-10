@@ -10,8 +10,8 @@ import Magnet from './bits/Magnet'
 
 gsap.registerPlugin(ScrollTrigger, Draggable, InertiaPlugin, useGSAP)
 
-const HERO_IMG = `${import.meta.env.BASE_URL}media-generation-hero-illustration-0-105e4927-9e1f-4c4e-932f-4a7b3f8cb16b.png`
-const HERO_IMG_ALT = `${import.meta.env.BASE_URL}hero-illustration-wave.png`
+const PFP_IMG = `${import.meta.env.BASE_URL}kumar-pfp.jpg`
+const EMAIL = 'kumaraakash.mishra@gmail.com'
 
 const CHAPTERS = [
   { key: 'hero', selector: '.hero', label: 'Hero' },
@@ -130,6 +130,143 @@ function CustomCursor({ enabled }) {
         <span ref={labelRef} className="cursor-label" />
       </div>
     </>
+  )
+}
+
+function MotionToggle({ motionOn, onToggle }) {
+  return (
+    <button
+      type="button"
+      className="motion-toggle"
+      aria-pressed={motionOn}
+      aria-label={`Motion is ${motionOn ? 'on' : 'off'}. Click to toggle motion`}
+      data-cursor="VIEW"
+      onClick={onToggle}
+    >
+      <span className="motion-toggle__dot" aria-hidden="true" />
+      <span>MOTION: {motionOn ? 'ON' : 'OFF'}</span>
+    </button>
+  )
+}
+
+// Hero portrait: Kumar's comic-style profile picture, animated by the
+// visitor — cursor tilt on desktop, scroll scrub as the hero leaves,
+// gentle float + tap tilt on touch. Fully static when motion is off.
+function HeroPortrait({ motionOn }) {
+  const mediaRef = useRef(null)
+  const frameRef = useRef(null)
+  const [tapped, setTapped] = useState(false)
+
+  useEffect(() => {
+    const frame = frameRef.current
+    const media = mediaRef.current
+    if (!frame || !media || !motionOn) return undefined
+    const fine = window.matchMedia('(pointer: fine)').matches
+    let cleanupCursor = null
+
+    if (fine) {
+      const rX = gsap.quickTo(frame, 'rotation', { duration: 0.5, ease: 'power3' })
+      const xTo = gsap.quickTo(frame, 'x', { duration: 0.5, ease: 'power3' })
+      const yTo = gsap.quickTo(frame, 'y', { duration: 0.5, ease: 'power3' })
+      const sTo = gsap.quickTo(frame, 'scale', { duration: 0.4, ease: 'power3' })
+      const onMove = (e) => {
+        const r = frame.getBoundingClientRect()
+        const px = (e.clientX - (r.left + r.width / 2)) / r.width
+        const py = (e.clientY - (r.top + r.height / 2)) / r.height
+        rX(px * 6)
+        xTo(px * 14)
+        yTo(py * 10)
+      }
+      const onEnter = () => sTo(1.03)
+      const onLeave = () => {
+        rX(0)
+        xTo(0)
+        yTo(0)
+        sTo(1)
+      }
+      frame.addEventListener('mousemove', onMove)
+      frame.addEventListener('mouseenter', onEnter)
+      frame.addEventListener('mouseleave', onLeave)
+      cleanupCursor = () => {
+        frame.removeEventListener('mousemove', onMove)
+        frame.removeEventListener('mouseenter', onEnter)
+        frame.removeEventListener('mouseleave', onLeave)
+        gsap.set(frame, { rotation: 0, x: 0, y: 0, scale: 1 })
+      }
+    } else {
+      const float = gsap.to(frame, {
+        y: -6,
+        duration: 2.8,
+        yoyo: true,
+        repeat: -1,
+        ease: 'sine.inOut',
+      })
+      cleanupCursor = () => {
+        float.kill()
+        gsap.set(frame, { y: 0 })
+      }
+    }
+
+    const scrub = gsap.to(media, {
+      rotation: -6,
+      scale: 0.94,
+      y: 28,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: '.hero',
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+      },
+    })
+
+    return () => {
+      if (cleanupCursor) cleanupCursor()
+      if (scrub.scrollTrigger) scrub.scrollTrigger.kill()
+      scrub.kill()
+      gsap.set(media, { rotation: 0, scale: 1, y: 0 })
+      gsap.set(frame, { rotation: 0, x: 0, y: 0, scale: 1 })
+    }
+  }, [motionOn])
+
+  const handleTap = () => {
+    if (!motionOn) return
+    if (window.matchMedia('(pointer: fine)').matches) return
+    setTapped(true)
+    gsap.fromTo(
+      frameRef.current,
+      { rotation: -4, scale: 1.02 },
+      {
+        rotation: 0,
+        scale: 1,
+        duration: 0.6,
+        ease: 'power2.out',
+        onComplete: () => setTapped(false),
+      }
+    )
+  }
+
+  return (
+    <figure className="hero-figure">
+      <div ref={mediaRef} className="hero__media">
+        <div
+          ref={frameRef}
+          className={`pfp-frame${tapped ? ' is-tapped' : ''}`}
+          data-cursor="VIEW"
+          onClick={handleTap}
+          role="img"
+          aria-label="Illustrated comic portrait of Kumar Akash"
+        >
+          <img
+            src={PFP_IMG}
+            alt="Kumar Akash illustrated portrait"
+            className="pfp-frame__img"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+      </div>
+    </figure>
   )
 }
 
@@ -303,12 +440,35 @@ const TRAINING = [
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeChapter, setActiveChapter] = useState(0)
-  const [waving, setWaving] = useState(false)
   const [reducedMotion] = useState(
     () =>
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
+  // Motion master switch: stored preference wins, otherwise follow the OS
+  // reduced-motion setting. The MOTION toggle flips this at runtime.
+  const [motionOn, setMotionOn] = useState(() => {
+    try {
+      const stored = localStorage.getItem('portfolio-motion')
+      if (stored === 'on') return true
+      if (stored === 'off') return false
+    } catch {
+      // storage unavailable — fall through to the OS setting
+    }
+    return (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+  })
+  const [blueprintOn, setBlueprintOn] = useState(() => {
+    try {
+      return localStorage.getItem('portfolio-blueprint') === 'on'
+    } catch {
+      return false
+    }
+  })
+  const [copied, setCopied] = useState(false)
+  const copyTimerRef = useRef(null)
   const [finePointer] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -320,33 +480,61 @@ export default function App() {
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
   const progressRef = useRef(null)
-  const waveTimerRef = useRef(null)
 
-  // Preload the waving illustration so the hover/tap swap is instant
+  // Preload the portrait so the hero paints with it
   useEffect(() => {
     const img = new Image()
-    img.src = HERO_IMG_ALT
+    img.src = PFP_IMG
   }, [])
 
-  // Tap-to-wave: on touch screens the illustration waves once shortly
-  // after load, then waves again on every tap
+  // Blueprint / Ink mode: Shift+B toggles it, persisted across visits.
   useEffect(() => {
-    if (reducedMotion || finePointer) return undefined
-    const start = setTimeout(() => {
-      setWaving(true)
-      waveTimerRef.current = setTimeout(() => setWaving(false), 1200)
-    }, 400)
-    return () => {
-      clearTimeout(start)
-      clearTimeout(waveTimerRef.current)
+    document.documentElement.dataset.blueprint = blueprintOn ? 'on' : 'off'
+    try {
+      localStorage.setItem('portfolio-blueprint', blueprintOn ? 'on' : 'off')
+    } catch {
+      // storage unavailable — the mode still works for this visit
     }
-  }, [reducedMotion, finePointer])
+  }, [blueprintOn])
 
-  const triggerWave = () => {
-    if (reducedMotion) return
-    setWaving(true)
-    clearTimeout(waveTimerRef.current)
-    waveTimerRef.current = setTimeout(() => setWaving(false), 1200)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.shiftKey && (e.key === 'B' || e.key === 'b')) {
+        e.preventDefault()
+        setBlueprintOn((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const handleCopyEmail = async () => {
+    let ok = false
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      ok = true
+    } catch {
+      // clipboard API unavailable or denied — fall back to execCommand
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = EMAIL
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        ok = document.execCommand('copy')
+        document.body.removeChild(ta)
+      } catch {
+        ok = false
+      }
+    }
+    if (ok) {
+      setCopied(true)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
+    }
   }
 
   // Chapter indicator: the section crossing the middle band of the viewport wins
@@ -369,8 +557,9 @@ export default function App() {
 
   // Draggable skill stickers (fine pointers on wide screens only — on
   // phones the chips are a static pill grid so they never hijack scrolling)
+  // Gated on the motion switch: turning motion off kills the draggables.
   useEffect(() => {
-    if (reducedMotion || !finePointer || !wideScreen) return undefined
+    if (!motionOn || !finePointer || !wideScreen) return undefined
     // Bounds are each group's own chip list, not the whole skills grid:
     // the grid-level bounds made Draggable clamp the last row of the last
     // group up by 70px on load (its Reveal wrapper is still translated
@@ -394,7 +583,7 @@ export default function App() {
       )
     })
     return () => instances.forEach((i) => i.kill())
-  }, [reducedMotion, finePointer, wideScreen])
+  }, [motionOn, finePointer, wideScreen])
 
   useGSAP(
     () => {
@@ -429,11 +618,35 @@ export default function App() {
     { scope: rootRef, dependencies: [reducedMotion] }
   )
 
+  // Apply the motion switch: persist it, flag it on <html>, and start/stop
+  // Lenis, the GSAP timeline and every ScrollTrigger accordingly.
+  // Declared AFTER the Lenis setup above so that on mount Lenis already
+  // exists when this effect stops it (stored motion off).
+  useEffect(() => {
+    document.documentElement.dataset.motion = motionOn ? 'on' : 'off'
+    try {
+      localStorage.setItem('portfolio-motion', motionOn ? 'on' : 'off')
+    } catch {
+      // storage unavailable — the switch still works for this visit
+    }
+    if (motionOn) {
+      lenisRef.current?.start()
+      gsap.globalTimeline.resume()
+      ScrollTrigger.getAll().forEach((t) => t.enable())
+      ScrollTrigger.refresh()
+    } else {
+      lenisRef.current?.stop()
+      gsap.globalTimeline.pause()
+      ScrollTrigger.getAll().forEach((t) => t.disable())
+    }
+  }, [motionOn])
+
   // Hero intro: first visit gets a short staggered entrance; return
-  // visits (sessionStorage flag set) render immediately, no replay
+  // visits (sessionStorage flag set) render immediately, no replay.
+  // Skipped entirely while motion is off.
   useGSAP(
     () => {
-      if (reducedMotion) return undefined
+      if (reducedMotion || !motionOn) return undefined
       let seen = false
       try {
         seen = sessionStorage.getItem('portfolio-visited') === '1'
@@ -455,12 +668,12 @@ export default function App() {
           '-=0.25'
         )
         .from(
-          '.hero-illustration-wrap',
+          '.hero-figure',
           { y: 32, opacity: 0, duration: 0.5 },
           '-=0.3'
         )
     },
-    { scope: rootRef, dependencies: [reducedMotion] }
+    { scope: rootRef, dependencies: [reducedMotion, motionOn] }
   )
 
   const scrollToId = (e, id) => {
@@ -471,13 +684,13 @@ export default function App() {
     } else {
       document
         .querySelector(id)
-        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
+        ?.scrollIntoView({ behavior: motionOn ? 'smooth' : 'auto' })
     }
   }
 
   return (
     <div className="page" ref={rootRef}>
-      <CustomCursor enabled={!reducedMotion && finePointer} />
+      <CustomCursor enabled={motionOn && finePointer} />
       <div className="scroll-progress" aria-hidden="true">
         <div ref={progressRef} className="scroll-progress-fill" />
       </div>
@@ -517,7 +730,10 @@ export default function App() {
         <section className="hero">
           <div className="hero-masthead">
             <span>Portfolio · 2026–27</span>
-            <span>JupyterLab Contributor · Open to Internships &amp; GSoC &apos;27</span>
+            <span className="hero-masthead-right">
+              <span>JupyterLab Contributor · Open to Internships &amp; GSoC &apos;27</span>
+              <MotionToggle motionOn={motionOn} onToggle={() => setMotionOn((v) => !v)} />
+            </span>
           </div>
           <div className="hero-body">
             <div className="hero-copy">
@@ -534,27 +750,7 @@ export default function App() {
                 </Magnet>
               </div>
             </div>
-            <figure className="hero-figure">
-              <div
-                className={`hero-illustration-wrap${waving ? ' is-waving' : ''}`}
-                onClick={triggerWave}
-              >
-                <img
-                  className="hero-illustration"
-                  src={HERO_IMG}
-                  alt="Illustration of Kumar Akash coding on a laptop"
-                />
-                <img
-                  className="hero-illustration hero-illustration-alt"
-                  src={HERO_IMG_ALT}
-                  alt=""
-                  aria-hidden="true"
-                />
-              </div>
-              {!finePointer && (
-                <figcaption className="hero-wave-hint">Tap the illustration to wave</figcaption>
-              )}
-            </figure>
+            <HeroPortrait motionOn={motionOn} />
           </div>
         </section>
 
@@ -597,6 +793,7 @@ export default function App() {
                   href="https://github.com/jupyterlab/jupyterlab/pulls?q=is%3Apr+author%3AKUMAR-AKASH-M+is%3Amerged"
                   target="_blank"
                   rel="noreferrer"
+                  data-cursor="PR"
                 >
                   See merged PRs →
                 </a>
@@ -620,7 +817,7 @@ export default function App() {
                     ))}
                   </ul>
                   <div className="project-links">
-                    <a href={p.repo} target="_blank" rel="noreferrer">
+                    <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
                       GitHub →
                     </a>
                   </div>
@@ -636,11 +833,11 @@ export default function App() {
                 <span className="more-project-desc">{p.desc}</span>
                 <span className="more-project-tags">{p.tags.slice(0, 3).join(' · ')}</span>
                 <span className="more-project-links">
-                  <a href={p.repo} target="_blank" rel="noreferrer">
+                  <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
                     GitHub →
                   </a>
                   {p.live && (
-                    <a href={p.live} target="_blank" rel="noreferrer">
+                    <a href={p.live} target="_blank" rel="noreferrer" data-cursor="VIEW">
                       Live →
                     </a>
                   )}
@@ -652,7 +849,7 @@ export default function App() {
 
         <section id="skills" className="section">
           <SectionHeading index="04 — Skills" statement="Tools I reach for." />
-          {finePointer && !reducedMotion && wideScreen && (
+          {finePointer && motionOn && wideScreen && (
             <p className="draggable-hint">Psst — the stickers below are draggable. Pull one off and drop it anywhere.</p>
           )}
           <div className="skill-groups">
@@ -699,18 +896,18 @@ export default function App() {
           </div>
         </section>
 
-        <section id="contact" className="section section-dark">
+        <footer id="contact" className="colophon section-dark">
           <div className="section-inner">
             <Reveal>
               <p className="section-kicker">
-                <span className="red-dot-small" /> 07 — Contact
+                <span className="red-dot-small" /> Colophon · Let&apos;s Connect
               </p>
-              {reducedMotion ? (
-                <h2 className="section-title">Let&apos;s work together.</h2>
+              {!motionOn ? (
+                <h2 className="section-title">Build with me.</h2>
               ) : (
                 <SplitText
                   tag="h2"
-                  text="Let's work together."
+                  text="Build with me."
                   className="section-title"
                   splitType="words"
                   effect="rise"
@@ -719,12 +916,30 @@ export default function App() {
                   duration={0.9}
                 />
               )}
-              <p className="contact-text">
+              <p className="colophon-pitch">
                 Open to freelance, collaborations, and full-time roles.
               </p>
+              <p className="colophon-email">{EMAIL}</p>
+              <div className="colophon-actions">
+                <button
+                  type="button"
+                  className="colophon-copy-btn"
+                  data-cursor={copied ? 'COPIED' : 'COPY'}
+                  onClick={handleCopyEmail}
+                >
+                  {copied ? 'COPIED ✓' : 'COPY EMAIL'}
+                </button>
+                <a
+                  className="colophon-mailto"
+                  href={`mailto:${EMAIL}`}
+                  data-cursor="VIEW"
+                >
+                  OPEN MAIL APP
+                </a>
+              </div>
               <div className="contact-links">
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer">
+                  <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer" data-cursor="VIEW">
                     GitHub
                   </a>
                 </Magnet>
@@ -733,27 +948,34 @@ export default function App() {
                     href="https://www.linkedin.com/in/kumar-akash01"
                     target="_blank"
                     rel="noreferrer"
+                    data-cursor="VIEW"
                   >
                     LinkedIn
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
+                  <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer" data-cursor="VIEW">
                     X
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href="mailto:kumaraakash.mishra@gmail.com">Email</a>
+                  <a href={`${import.meta.env.BASE_URL}resume.pdf`} target="_blank" rel="noreferrer" data-cursor="VIEW">
+                    Resume
+                  </a>
                 </Magnet>
               </div>
+              <p className="colophon-hint">
+                {blueprintOn
+                  ? 'BLUEPRINT MODE ACTIVE (SHIFT + B)'
+                  : 'PRESS SHIFT + B FOR BLUEPRINT MODE'}
+              </p>
+              <p className="colophon-status">
+                © 2026 Kumar Akash · Built with React, Vite, GSAP &amp; Lenis
+              </p>
             </Reveal>
           </div>
-        </section>
+        </footer>
       </main>
-
-      <footer className="footer">
-        <p>© 2026 Kumar Akash · Built with React, Vite, GSAP &amp; Lenis</p>
-      </footer>
     </div>
   )
 }

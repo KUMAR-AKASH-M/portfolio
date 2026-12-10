@@ -153,6 +153,50 @@ a:hover {
   text-align: right;
 }
 
+.hero-masthead-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ---------- Motion toggle ---------- */
+
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--white);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.motion-toggle__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  flex-shrink: 0;
+}
+
+html[data-motion="off"] .motion-toggle__dot {
+  background: transparent;
+  border: 1.5px solid var(--red-deep);
+}
+
+.motion-toggle:hover,
+.motion-toggle:focus-visible {
+  color: var(--red-deep);
+}
+
 .hero-body {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
@@ -246,64 +290,36 @@ a:hover {
   min-width: 0;
 }
 
-.hero-illustration-wrap {
+/* Reactive hero portrait: square frame, ink border + hard red shadow.
+   The portrait itself moves (cursor tilt / scroll scrub / touch float)
+   via GSAP; the frame just holds it. */
+.hero__media {
   position: relative;
-  cursor: pointer;
+  width: 100%;
+  max-width: 580px;
+  margin-left: auto;
 }
 
-.hero-illustration {
-  display: block;
-  width: auto;
-  max-width: 100%;
+.pfp-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   max-height: min(68svh, 580px);
-  object-fit: contain;
   border: 2px solid var(--ink);
   border-radius: 20px;
   box-shadow: 8px 8px 0 var(--red);
-  animation: floaty 5s ease-in-out infinite;
+  overflow: hidden;
+  background: var(--cream);
+  cursor: pointer;
+  will-change: transform;
 }
 
-.hero-illustration-alt {
-  position: absolute;
-  inset: 0;
+.pfp-frame__img {
+  display: block;
+  width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 0.5s ease;
-  pointer-events: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .hero-illustration-wrap:hover .hero-illustration-alt {
-    opacity: 1;
-  }
-}
-
-.hero-illustration-wrap.is-waving .hero-illustration-alt {
-  opacity: 1;
-}
-
-.hero-wave-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--red-deep);
-  background-color: #fffbf2;
-  border: 1px solid rgba(26, 26, 26, 0.2);
-}
-
-@keyframes floaty {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
+  object-fit: cover;
+  object-position: center 18%;
 }
 
 @media (max-width: 960px) {
@@ -322,7 +338,12 @@ a:hover {
     font-size: clamp(2.75rem, 12vw, 4.75rem);
   }
 
-  .hero-illustration {
+  .hero__media {
+    max-width: 420px;
+    margin-inline: auto;
+  }
+
+  .pfp-frame {
     max-height: 42svh;
   }
 }
@@ -400,11 +421,12 @@ a:hover {
     align-items: center;
   }
 
-  .hero-illustration {
-    max-height: 30svh;
+  .hero__media {
     max-width: min(82vw, 300px);
-    width: auto;
-    height: auto;
+  }
+
+  .pfp-frame {
+    max-height: 30svh;
     margin-inline: auto;
   }
 }
@@ -420,6 +442,11 @@ a:hover {
     text-align: left;
   }
 
+  .hero-masthead-right {
+    flex-wrap: wrap;
+    row-gap: 0.35rem;
+  }
+
   .hero-title {
     font-size: clamp(2.5rem, 13vw, 3.25rem);
   }
@@ -433,9 +460,12 @@ a:hover {
     width: 100%;
   }
 
-  .hero-illustration {
-    max-height: 30svh;
+  .hero__media {
     max-width: min(80vw, 320px);
+  }
+
+  .pfp-frame {
+    max-height: 30svh;
   }
 }
 
@@ -452,7 +482,7 @@ a:hover {
     grid-template-columns: 1fr;
   }
 
-  .hero-illustration {
+  .pfp-frame {
     max-height: 26svh;
   }
 }
@@ -692,6 +722,20 @@ a:hover {
   align-items: baseline;
   padding: 1.1rem 0;
   border-bottom: 1px solid var(--ink);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+/* Sibling-dimming: hovering one row fades the rest and nudges the row */
+.more-projects:has(.more-project:hover) .more-project:not(:hover) {
+  opacity: 0.45;
+}
+
+.more-project:hover {
+  transform: translateX(6px);
+}
+
+.more-project:hover .more-project-name {
+  color: var(--red-deep);
 }
 
 .more-project:first-child {
@@ -869,12 +913,88 @@ a:hover {
   margin-top: 0.25rem;
 }
 
-/* ---------- Contact ---------- */
+/* ---------- Contact colophon ---------- */
 
-.contact-text {
+.colophon {
+  scroll-margin-top: 90px;
+}
+
+.colophon-pitch {
   font-size: 1.2rem;
   color: #f3e7cf;
+  margin-bottom: 0.75rem;
+}
+
+.colophon-email {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--cream);
+  letter-spacing: 0.02em;
+  margin-bottom: 1.5rem;
+}
+
+.colophon-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-bottom: 2rem;
+}
+
+.colophon-copy-btn,
+.colophon-mailto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.8rem 1.6rem;
+  border: 2px solid var(--cream);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.colophon-copy-btn {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+}
+
+.colophon-copy-btn:hover,
+.colophon-copy-btn:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 4px 4px 0 rgba(255, 246, 229, 0.35);
+}
+
+.colophon-mailto {
+  background: transparent;
+  color: var(--cream);
+  text-decoration: none;
+}
+
+.colophon-mailto:hover {
+  text-decoration: none;
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--white);
+  transform: translateY(-3px);
+  box-shadow: 4px 4px 0 rgba(255, 246, 229, 0.35);
+}
+
+.colophon-hint {
+  margin-top: 2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 246, 229, 0.6);
+}
+
+.colophon-status {
+  margin-top: 0.5rem;
+  font-size: 0.95rem;
+  color: rgba(255, 246, 229, 0.6);
 }
 
 .contact-links {
@@ -904,16 +1024,6 @@ a:hover {
   box-shadow: 4px 4px 0 rgba(255, 246, 229, 0.35);
 }
 
-/* ---------- Footer ---------- */
-
-.footer {
-  border-top: 2px solid var(--ink);
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-}
-
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -925,10 +1035,6 @@ a:hover {
     opacity: 1;
     transform: none;
     transition: none;
-  }
-
-  .hero-illustration {
-    animation: none;
   }
 }
 
@@ -982,7 +1088,7 @@ a:hover {
     padding: 1.5rem;
   }
 
-  .hero-illustration {
+  .pfp-frame {
     box-shadow: 5px 5px 0 var(--red);
   }
 }
@@ -1181,4 +1287,87 @@ a:hover {
   .skill-groups .tags-big li:nth-child(even) {
     transform: rotate(1deg) !important;
   }
+}
+
+/* ---------- Blueprint / Ink mode (Shift+B) ---------- */
+/* Same red-and-cream palette, redrawn as drafting lines: transparent
+   fills, 1px red/ink outlines, a subtle red grid over the cream. */
+html[data-blueprint="on"] body {
+  background-image:
+    linear-gradient(to right, rgba(196, 43, 32, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(196, 43, 32, 0.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+html[data-blueprint="on"] .section-red,
+html[data-blueprint="on"] .section-dark {
+  background: transparent;
+}
+
+html[data-blueprint="on"] .section-red,
+html[data-blueprint="on"] .section-red .section-kicker,
+html[data-blueprint="on"] .section-red .section-title {
+  color: var(--ink);
+}
+
+html[data-blueprint="on"] .section-red .red-dot-small {
+  background: var(--red);
+}
+
+html[data-blueprint="on"] .section-dark,
+html[data-blueprint="on"] .section-dark .section-title {
+  color: var(--ink);
+}
+
+html[data-blueprint="on"] .section-dark .section-kicker {
+  color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .featured-visual {
+  background: transparent;
+}
+
+html[data-blueprint="on"] .featured-visual svg {
+  stroke: var(--red);
+}
+
+html[data-blueprint="on"] .featured-card,
+html[data-blueprint="on"] .oss-card,
+html[data-blueprint="on"] .training-item,
+html[data-blueprint="on"] .pfp-frame {
+  background: transparent;
+}
+
+html[data-blueprint="on"] .timeline-period {
+  background: transparent;
+  color: var(--red-deep);
+  border: 1.5px solid var(--red-deep);
+}
+
+html[data-blueprint="on"] .hero-cta-primary {
+  background: transparent;
+  color: var(--red-deep);
+  border-color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .contact-links a,
+html[data-blueprint="on"] .colophon-mailto {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+html[data-blueprint="on"] .colophon-copy-btn {
+  background: transparent;
+  color: var(--red-deep);
+  border-color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .colophon-pitch,
+html[data-blueprint="on"] .colophon-email {
+  color: var(--ink);
+}
+
+html[data-blueprint="on"] .colophon-hint,
+html[data-blueprint="on"] .colophon-status {
+  color: rgba(26, 26, 26, 0.6);
 }
