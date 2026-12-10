@@ -450,16 +450,27 @@ export default function App() {
   // Draggable skill stickers (fine pointers only)
   useEffect(() => {
     if (reducedMotion || !finePointer) return undefined
-    const instances = Draggable.create('.tags-big li', {
-      type: 'x,y',
-      bounds: '.skill-groups',
-      inertia: true,
-      onPress() {
-        gsap.to(this.target, { scale: 1.15, duration: 0.2, overwrite: 'auto' })
-      },
-      onRelease() {
-        gsap.to(this.target, { scale: 1, duration: 0.3, overwrite: 'auto' })
-      },
+    // Bounds are each group's own chip list, not the whole skills grid:
+    // the grid-level bounds made Draggable clamp the last row of the last
+    // group up by 70px on load (its Reveal wrapper is still translated
+    // 36px when Draggable measures), piling REST APIs / Mapbox over the
+    // rows above. Per-group bounds are translation-invariant, so no chip
+    // is ever clamped on init.
+    const instances = []
+    document.querySelectorAll('.skill-groups .tags-big').forEach((ul) => {
+      instances.push(
+        ...Draggable.create(ul.querySelectorAll('li'), {
+          type: 'x,y',
+          bounds: ul,
+          inertia: true,
+          onPress() {
+            gsap.to(this.target, { scale: 1.15, duration: 0.2, overwrite: 'auto' })
+          },
+          onRelease() {
+            gsap.to(this.target, { scale: 1, duration: 0.3, overwrite: 'auto' })
+          },
+        }),
+      )
     })
     return () => instances.forEach((i) => i.kill())
   }, [reducedMotion, finePointer])
