@@ -1,4 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useGSAP } from '@gsap/react'
+import Lenis from 'lenis'
+import SplitText from './bits/SplitText'
+import Magnet from './bits/Magnet'
+import SpotlightCard from './bits/SpotlightCard'
+import './bits/SpotlightCard.css'
+
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const ROLES = [
   'Software Developer',
@@ -50,13 +60,26 @@ function Reveal({ children, className = '', delay = 0 }) {
   )
 }
 
-function SectionHeading({ index, statement }) {
+function SectionHeading({ index, statement, reduced }) {
   return (
     <Reveal>
       <p className="section-kicker">
         <span className="red-dot-small" /> {index}
       </p>
-      <h2 className="section-title">{statement}</h2>
+      {reduced ? (
+        <h2 className="section-title">{statement}</h2>
+      ) : (
+        <SplitText
+          tag="h2"
+          text={statement}
+          className="section-title"
+          splitType="words"
+          effect="rise"
+          trigger="view"
+          delay={55}
+          duration={0.9}
+        />
+      )}
     </Reveal>
   )
 }
@@ -231,6 +254,13 @@ const TRAINING = [
 export default function App() {
   const [roleIndex, setRoleIndex] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [reducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+  const rootRef = useRef(null)
+  const lenisRef = useRef(null)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -239,10 +269,96 @@ export default function App() {
     return () => clearInterval(timer)
   }, [])
 
+  useGSAP(
+    () => {
+      if (reducedMotion) return undefined
+
+      const lenis = new Lenis({ duration: 1.15, smoothWheel: true })
+      lenisRef.current = lenis
+      lenis.on('scroll', ScrollTrigger.update)
+      const raf = (time) => lenis.raf(time * 1000)
+      gsap.ticker.add(raf)
+      gsap.ticker.lagSmoothing(0)
+
+      // Hero intro: name, role line, sub and buttons rise in after the title
+      gsap.from('.hero-name, .hero-sub, .hero-actions', {
+        y: 24,
+        opacity: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        stagger: 0.12,
+        delay: 0.35,
+      })
+      gsap.from('.hero-illustration-wrap', {
+        y: 48,
+        opacity: 0,
+        duration: 1,
+        ease: 'power3.out',
+        delay: 0.65,
+      })
+
+      // Hero illustration drifts down gently as you scroll away
+      gsap.to('.hero-illustration-wrap', {
+        yPercent: 10,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.hero',
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      })
+
+      // Marquee runs on GSAP so it can speed up with scroll velocity
+      const trackTween = gsap.to('.marquee-track', {
+        xPercent: -50,
+        ease: 'none',
+        duration: 26,
+        repeat: -1,
+      })
+      let decay
+      const onScroll = ({ velocity }) => {
+        const boost = Math.min(Math.abs(velocity) * 0.12, 3)
+        gsap.to(trackTween, {
+          timeScale: 1 + boost,
+          duration: 0.25,
+          overwrite: 'auto',
+        })
+        clearTimeout(decay)
+        decay = setTimeout(
+          () => gsap.to(trackTween, { timeScale: 1, duration: 0.6 }),
+          150
+        )
+      }
+      lenis.on('scroll', onScroll)
+
+      return () => {
+        clearTimeout(decay)
+        lenis.off('scroll', onScroll)
+        lenis.destroy()
+        lenisRef.current = null
+        gsap.ticker.remove(raf)
+      }
+    },
+    { scope: rootRef, dependencies: [reducedMotion] }
+  )
+
+  const scrollToId = (e, id) => {
+    e.preventDefault()
+    setMenuOpen(false)
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(id, { offset: -70 })
+    } else {
+      document
+        .querySelector(id)
+        ?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
+    }
+  }
+
   return (
-    <div className="page">
+    <div className="page" ref={rootRef}>
       <header className="nav">
-        <a href="#top" className="nav-logo">
+        <a href="#top" className="nav-logo" onClick={(e) => scrollToId(e, '#top')}>
           <span className="red-dot-small" /> KA
         </a>
         <button
@@ -253,18 +369,31 @@ export default function App() {
           {menuOpen ? '✕' : '☰'}
         </button>
         <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-          <a href="#timeline" onClick={() => setMenuOpen(false)}>Timeline</a>
-          <a href="#projects" onClick={() => setMenuOpen(false)}>Projects</a>
-          <a href="#opensource" onClick={() => setMenuOpen(false)}>Open Source</a>
-          <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          <a href="#about" onClick={(e) => scrollToId(e, '#about')}>About</a>
+          <a href="#timeline" onClick={(e) => scrollToId(e, '#timeline')}>Timeline</a>
+          <a href="#projects" onClick={(e) => scrollToId(e, '#projects')}>Projects</a>
+          <a href="#opensource" onClick={(e) => scrollToId(e, '#opensource')}>Open Source</a>
+          <a href="#contact" onClick={(e) => scrollToId(e, '#contact')}>Contact</a>
         </nav>
       </header>
 
       <main id="top">
         <section className="hero">
           <span className="hero-dot" aria-hidden="true" />
-          <h1 className="hero-title">PORTFOLIO</h1>
+          {reducedMotion ? (
+            <h1 className="hero-title">PORTFOLIO</h1>
+          ) : (
+            <SplitText
+              tag="h1"
+              text="PORTFOLIO"
+              className="hero-title"
+              splitType="chars"
+              effect="rise"
+              trigger="load"
+              delay={45}
+              duration={1}
+            />
+          )}
           <p className="hero-name">Kumar Akash</p>
           <p className="hero-role" key={roleIndex}>{ROLES[roleIndex]}</p>
           <p className="hero-sub">
@@ -272,17 +401,23 @@ export default function App() {
             things that ship.
           </p>
           <div className="hero-actions">
-            <a className="btn btn-red" href="#projects">See my work</a>
-            <a className="btn btn-outline" href="#contact">Let&apos;s connect</a>
+            <Magnet magnetStrength={2} padding={60}>
+              <a className="btn btn-red" href="#projects" onClick={(e) => scrollToId(e, '#projects')}>See my work</a>
+            </Magnet>
+            <Magnet magnetStrength={2} padding={60}>
+              <a className="btn btn-outline" href="#contact" onClick={(e) => scrollToId(e, '#contact')}>Let&apos;s connect</a>
+            </Magnet>
           </div>
-          <img
-            className="hero-illustration"
-            src={HERO_IMG}
-            alt="Illustration of Kumar Akash coding on a laptop"
-          />
+          <div className="hero-illustration-wrap">
+            <img
+              className="hero-illustration"
+              src={HERO_IMG}
+              alt="Illustration of Kumar Akash coding on a laptop"
+            />
+          </div>
         </section>
 
-        <div className="marquee" aria-hidden="true">
+        <div className="marquee marquee-js" aria-hidden="true">
           <div className="marquee-track">
             {[...MARQUEE_WORDS, ...MARQUEE_WORDS].map((w, i) => (
               <span key={i} className="marquee-item">
@@ -293,7 +428,7 @@ export default function App() {
         </div>
 
         <section id="about" className="section">
-          <SectionHeading index="01 — About" statement="Building in public." />
+          <SectionHeading index="01 — About" statement="Building in public." reduced={reducedMotion} />
           <Reveal>
             <p className="about-text">
               I&apos;m a BTech Computer Science student at Lovely Professional
@@ -314,7 +449,7 @@ export default function App() {
         </section>
 
         <section id="timeline" className="section">
-          <SectionHeading index="02 — Timeline" statement="How I got here." />
+          <SectionHeading index="02 — Timeline" statement="How I got here." reduced={reducedMotion} />
           <ol className="timeline">
             {TIMELINE.map((item, i) => (
               <li key={item.title}>
@@ -330,28 +465,36 @@ export default function App() {
         </section>
 
         <section id="projects" className="section">
-          <SectionHeading index="03 — Projects" statement="Things I shipped." />
+          <SectionHeading index="03 — Projects" statement="Things I shipped." reduced={reducedMotion} />
           <div className="project-grid">
             {PROJECTS.map((p, i) => (
               <Reveal key={p.name} className="project-card" delay={i * 90}>
-                <div className="project-art">{ART[p.art]}</div>
-                <h3>{p.name}</h3>
-                <p>{p.desc}</p>
-                <ul className="tags">
-                  {p.tags.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-                <div className="project-links">
-                  <a href={p.repo} target="_blank" rel="noreferrer">
-                    GitHub →
-                  </a>
-                  {p.live && (
-                    <a href={p.live} target="_blank" rel="noreferrer">
-                      Live site →
+                <SpotlightCard
+                  className="project-spotlight"
+                  theme="light"
+                  spotlightColor="rgba(226, 58, 46, 0.45)"
+                  intensity={0.5}
+                  spotlightSize={280}
+                >
+                  <div className="project-art">{ART[p.art]}</div>
+                  <h3>{p.name}</h3>
+                  <p>{p.desc}</p>
+                  <ul className="tags">
+                    {p.tags.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                  <div className="project-links">
+                    <a href={p.repo} target="_blank" rel="noreferrer">
+                      GitHub →
                     </a>
-                  )}
-                </div>
+                    {p.live && (
+                      <a href={p.live} target="_blank" rel="noreferrer">
+                        Live site →
+                      </a>
+                    )}
+                  </div>
+                </SpotlightCard>
               </Reveal>
             ))}
           </div>
@@ -359,7 +502,7 @@ export default function App() {
 
         <section id="opensource" className="section section-red">
           <div className="section-inner">
-            <SectionHeading index="04 — Open Source" statement="Merged upstream." />
+            <SectionHeading index="04 — Open Source" statement="Merged upstream." reduced={reducedMotion} />
             <Reveal>
               <div className="oss-card">
                 <h3>JupyterLab</h3>
@@ -384,7 +527,7 @@ export default function App() {
         </section>
 
         <section id="skills" className="section">
-          <SectionHeading index="05 — Skills" statement="Tools I reach for." />
+          <SectionHeading index="05 — Skills" statement="Tools I reach for." reduced={reducedMotion} />
           <div className="skill-groups">
             {SKILL_GROUPS.map((g, i) => (
               <Reveal key={g.group} delay={i * 90}>
@@ -400,7 +543,7 @@ export default function App() {
         </section>
 
         <section id="training" className="section">
-          <SectionHeading index="06 — Training &amp; Achievements" statement="Learning, proven." />
+          <SectionHeading index="06 — Training &amp; Achievements" statement="Learning, proven." reduced={reducedMotion} />
           <div className="training-list">
             {TRAINING.map((t, i) => (
               <Reveal key={t.title} className="training-item" delay={i * 90}>
@@ -419,25 +562,46 @@ export default function App() {
               <p className="section-kicker">
                 <span className="red-dot-small" /> 07 — Contact
               </p>
-              <h2 className="section-title">Let&apos;s work together.</h2>
+              {reducedMotion ? (
+                <h2 className="section-title">Let&apos;s work together.</h2>
+              ) : (
+                <SplitText
+                  tag="h2"
+                  text="Let's work together."
+                  className="section-title"
+                  splitType="words"
+                  effect="rise"
+                  trigger="view"
+                  delay={55}
+                  duration={0.9}
+                />
+              )}
               <p className="contact-text">
                 Open to freelance, collaborations, and full-time roles.
               </p>
               <div className="contact-links">
-                <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer">
-                  GitHub
-                </a>
-                <a
-                  href="https://www.linkedin.com/in/kumar-akash01"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  LinkedIn
-                </a>
-                <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
-                  X
-                </a>
-                <a href="mailto:kumaraakash.mishra@gmail.com">Email</a>
+                <Magnet magnetStrength={1.5} padding={40}>
+                  <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer">
+                    GitHub
+                  </a>
+                </Magnet>
+                <Magnet magnetStrength={1.5} padding={40}>
+                  <a
+                    href="https://www.linkedin.com/in/kumar-akash01"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    LinkedIn
+                  </a>
+                </Magnet>
+                <Magnet magnetStrength={1.5} padding={40}>
+                  <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
+                    X
+                  </a>
+                </Magnet>
+                <Magnet magnetStrength={1.5} padding={40}>
+                  <a href="mailto:kumaraakash.mishra@gmail.com">Email</a>
+                </Magnet>
               </div>
             </Reveal>
           </div>
@@ -445,7 +609,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <p>© 2026 Kumar Akash · Built with React &amp; Vite</p>
+        <p>© 2026 Kumar Akash · Built with React, Vite, GSAP &amp; Lenis</p>
       </footer>
     </div>
   )

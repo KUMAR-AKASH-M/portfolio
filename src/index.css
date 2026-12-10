@@ -14,10 +14,6 @@
   padding: 0;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   background: var(--cream);
   color: var(--ink);
@@ -166,25 +162,12 @@ a:hover {
   letter-spacing: -0.02em;
   line-height: 0.95;
   color: var(--red);
-  animation: titlein 0.9s ease-out 0.35s both;
-}
-
-@keyframes titlein {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .hero-name {
   font-size: clamp(1.6rem, 4.5vw, 2.6rem);
   font-weight: 800;
   margin-top: 1rem;
-  animation: titlein 0.9s ease-out 0.6s both;
 }
 
 .hero-role {
@@ -212,7 +195,6 @@ a:hover {
   color: var(--ink-soft);
   font-size: 1.05rem;
   margin-top: 1rem;
-  animation: titlein 0.9s ease-out 0.85s both;
 }
 
 .hero-actions {
@@ -221,7 +203,6 @@ a:hover {
   margin-top: 2rem;
   flex-wrap: wrap;
   justify-content: center;
-  animation: titlein 0.9s ease-out 1s both;
 }
 
 .btn {
@@ -259,9 +240,13 @@ a:hover {
   color: var(--white);
 }
 
-.hero-illustration {
+.hero-illustration-wrap {
   width: min(680px, 100%);
   margin-top: 3rem;
+}
+
+.hero-illustration {
+  width: 100%;
   border: 2px solid var(--ink);
   border-radius: 20px;
   box-shadow: 8px 8px 0 var(--red);
@@ -291,6 +276,11 @@ a:hover {
   display: flex;
   width: max-content;
   animation: marqueescroll 26s linear infinite;
+}
+
+/* GSAP drives the marquee when JS is on, so the CSS loop is switched off */
+.marquee-js .marquee-track {
+  animation: none;
 }
 
 .marquee-item {
@@ -506,6 +496,18 @@ a:hover {
   transform: scale(1.12) rotate(-4deg);
 }
 
+/* React Bits SpotlightCard, fitted inside the project card */
+.project-card .spotlight-card {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .project-card h3,
 .project-card p,
 .project-card .tags,
@@ -717,10 +719,6 @@ a:hover {
   .hero-dot,
   .hero-illustration,
   .marquee-track,
-  .hero-title,
-  .hero-name,
-  .hero-sub,
-  .hero-actions,
   .hero-role {
     animation: none;
   }
@@ -776,8 +774,11 @@ a:hover {
     padding: 1.5rem;
   }
 
-  .hero-illustration {
+  .hero-illustration-wrap {
     margin-top: 2rem;
+  }
+
+  .hero-illustration {
     box-shadow: 5px 5px 0 var(--red);
   }
 }
