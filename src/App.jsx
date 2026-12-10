@@ -270,6 +270,184 @@ function HeroPortrait({ motionOn }) {
   )
 }
 
+// Timeline "The Journey So Far" — Jay-style horizontal journey.
+// Desktop + motion on: the section pins and the visitor's scroll pans a
+// wide red track left to right while a white wavy line draws itself
+// (with a loop-the-loop before the final entry), a white dot travels the
+// line's tip, and each entry fades in as the line reaches it. Entries
+// alternate above/below the line; a pill scrubber at the bottom marks the
+// step the line has reached. Motion off / phones: the same entries as a
+// plain vertical list on the red field, no pin, no pan.
+const JOURNEY_W = 1900
+const JOURNEY_H = 520
+const JOURNEY_DOT_X = [250, 730, 1210, 1690]
+const JOURNEY_PATH =
+  'M -20 260 C 120 260, 170 310, 250 310 S 560 210, 730 210 S 1040 310, 1210 310 S 1360 210, 1420 175 a 42 42 0 1 1 2 0 S 1600 210, 1690 210 S 1850 210, 1920 210'
+
+function TimelineSection({ motionOn, finePointer, wideScreen }) {
+  const horizontal = motionOn && finePointer && wideScreen
+  const sectionRef = useRef(null)
+  const viewportRef = useRef(null)
+  const trackRef = useRef(null)
+  const pathRef = useRef(null)
+  const tipRef = useRef(null)
+
+  useEffect(() => {
+    if (!horizontal) return undefined
+    const section = sectionRef.current
+    const viewport = viewportRef.current
+    const track = trackRef.current
+    const path = pathRef.current
+    const tip = tipRef.current
+    if (!section || !viewport || !track || !path || !tip) return undefined
+
+    const ctx = gsap.context(() => {
+      const total = path.getTotalLength()
+      const dots = gsap.utils.toArray('.journey-dot', section)
+      const cards = gsap.utils.toArray('.journey-entry', section)
+      const pills = gsap.utils.toArray('.journey-pill', section)
+
+      // Sit each dot exactly on the line at its entry's x.
+      const dotLen = JOURNEY_DOT_X.map((x) => {
+        let best = 0
+        let bestD = Infinity
+        for (let l = 0; l <= total; l += 4) {
+          const p = path.getPointAtLength(l)
+          const d = Math.abs(p.x - x)
+          if (d < bestD) {
+            bestD = d
+            best = l
+          }
+        }
+        return best
+      })
+      dots.forEach((dot, i) => {
+        const p = path.getPointAtLength(dotLen[i])
+        dot.setAttribute('cx', p.x)
+        dot.setAttribute('cy', p.y)
+      })
+
+      const vw = viewport.clientWidth
+      const travel = Math.max(track.scrollWidth - vw + 80, 0)
+      gsap.set(path, { strokeDasharray: total, strokeDashoffset: total })
+      gsap.set(cards, { opacity: 0, y: 24 })
+
+      const apply = (progress) => {
+        const drawn = progress * total
+        gsap.set(path, { strokeDashoffset: total - drawn })
+        const pt = path.getPointAtLength(drawn)
+        tip.setAttribute('cx', pt.x)
+        tip.setAttribute('cy', pt.y)
+        cards.forEach((card, i) => {
+          const reached = drawn >= dotLen[i] - 10
+          // In view but not yet reached: faint, like Jay's next entry
+          // sliding in pale before the line arrives.
+          const inView = JOURNEY_DOT_X[i] < progress * travel + vw - 40
+          gsap.set(card, {
+            opacity: reached ? 1 : inView ? 0.3 : 0,
+            y: reached ? 0 : 24,
+          })
+        })
+        const active = Math.max(
+          0,
+          dotLen.filter((l) => drawn >= l - 10).length - 1
+        )
+        pills.forEach((pill, i) => pill.classList.toggle('is-active', i === active))
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: `+=${travel + 600}`,
+          scrub: 1,
+          pin: true,
+          anticipatePin: 1,
+          onUpdate: (self) => apply(self.progress),
+        },
+      })
+      tl.to(track, { x: -travel, ease: 'none' }, 0)
+      apply(0)
+      return () => {
+        tl.scrollTrigger?.kill()
+        tl.kill()
+      }
+    }, section)
+    return () => ctx.revert()
+  }, [horizontal])
+
+  return (
+    <section id="timeline" ref={sectionRef} className="section section-red timeline-section">
+      <div className="section-inner">
+        <Reveal>
+          <p className="section-kicker section-kicker--center">
+            <span className="red-dot-small" /> 05 — Timeline
+          </p>
+          <h2 className="section-title section-title--center">The journey so far.</h2>
+        </Reveal>
+      </div>
+      {horizontal ? (
+        <>
+          <div className="journey-viewport" ref={viewportRef}>
+            <div
+              className="journey-track"
+              ref={trackRef}
+              style={{ width: `${JOURNEY_W}px`, height: `${JOURNEY_H}px` }}
+            >
+              <svg
+                className="journey-svg"
+                viewBox={`0 0 ${JOURNEY_W} ${JOURNEY_H}`}
+                aria-hidden="true"
+              >
+                <path ref={pathRef} className="journey-line" d={JOURNEY_PATH} fill="none" />
+                {JOURNEY_DOT_X.map((x) => (
+                  <circle key={x} className="journey-dot" r="6" />
+                ))}
+                <circle ref={tipRef} className="journey-tip" r="7" />
+              </svg>
+              {TIMELINE.map((item, i) => (
+                <div
+                  key={item.title}
+                  className={`journey-entry ${
+                    i % 2 === 0 ? 'journey-entry--above' : 'journey-entry--below'
+                  }`}
+                  style={{ left: `${JOURNEY_DOT_X[i] - 190}px` }}
+                >
+                  <span className="journey-period">{item.period}</span>
+                  <h3>{item.title}</h3>
+                  {item.place && <p className="journey-place">{item.place}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="journey-scrubber" aria-hidden="true">
+            {TIMELINE.map((item) => (
+              <span key={item.title} className="journey-pill">
+                {item.period.split(' ')[1]}
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="section-inner">
+          <ol className="timeline timeline--on-red">
+            {TIMELINE.map((item, i) => (
+              <li key={item.title}>
+                <Reveal delay={i * 90}>
+                  <span className="timeline-period">{item.period}</span>
+                  <h3>{item.title}</h3>
+                  {item.place && <p className="timeline-place">{item.place}</p>}
+                  {item.detail && <p className="timeline-detail">{item.detail}</p>}
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  )
+}
+
 const ART = {
   globe: (
     <svg viewBox="0 0 64 64" fill="none" stroke="#fff6e5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -866,21 +1044,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="timeline" className="section">
-          <SectionHeading index="05 — Timeline" statement="How I got here." />
-          <ol className="timeline">
-            {TIMELINE.map((item, i) => (
-              <li key={item.title}>
-                <Reveal delay={i * 90}>
-                  <span className="timeline-period">{item.period}</span>
-                  <h3>{item.title}</h3>
-                  {item.place && <p className="timeline-place">{item.place}</p>}
-                  {item.detail && <p className="timeline-detail">{item.detail}</p>}
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <TimelineSection motionOn={motionOn} finePointer={finePointer} wideScreen={wideScreen} />
 
         <section id="training" className="section">
           <SectionHeading index="06 — Training &amp; Achievements" statement="Learning, proven." />
