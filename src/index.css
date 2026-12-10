@@ -96,12 +96,14 @@ a:hover {
   color: var(--ink);
 }
 
-/* ---------- Reveal on scroll ---------- */
+/* ---------- Reveal on scroll: staggered slide-up ---------- */
 
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  transform: translateY(36px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 .reveal.visible {
@@ -112,7 +114,6 @@ a:hover {
 /* ---------- Hero ---------- */
 
 .hero {
-  min-height: calc(100vh - 60px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -129,7 +130,8 @@ a:hover {
   border-radius: 50%;
   background: var(--red);
   margin-bottom: 1.5rem;
-  animation: dotgrow 1.4s ease-out forwards;
+  animation: dotgrow 1.2s ease-out forwards,
+    dotpulse 2s ease-in-out 1.2s infinite;
 }
 
 @keyframes dotgrow {
@@ -144,6 +146,17 @@ a:hover {
   100% {
     transform: scale(1);
     opacity: 1;
+  }
+}
+
+@keyframes dotpulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(226, 58, 46, 0.45);
+  }
+  50% {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 12px rgba(226, 58, 46, 0);
   }
 }
 
@@ -218,10 +231,12 @@ a:hover {
   font-weight: 800;
   font-size: 1rem;
   border: 2px solid var(--red);
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
 .btn:hover {
   text-decoration: none;
+  transform: translateY(-2px);
 }
 
 .btn-red {
@@ -244,20 +259,59 @@ a:hover {
   color: var(--white);
 }
 
-.hero-scroll {
-  position: absolute;
-  bottom: 1.5rem;
-  font-size: 1.6rem;
-  color: var(--red);
-  animation: bounce 1.8s ease-in-out infinite;
+.hero-illustration {
+  width: min(680px, 100%);
+  margin-top: 3rem;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 var(--red);
+  animation: floaty 5s ease-in-out infinite;
 }
 
-@keyframes bounce {
+@keyframes floaty {
   0%, 100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(8px);
+    transform: translateY(-10px);
+  }
+}
+
+/* ---------- Marquee strip ---------- */
+
+.marquee {
+  background: var(--red);
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  overflow: hidden;
+  padding: 0.7rem 0;
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueescroll 26s linear infinite;
+}
+
+.marquee-item {
+  color: var(--cream);
+  font-weight: 900;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  margin-right: 2rem;
+}
+
+.marquee-item i {
+  font-style: normal;
+  margin-left: 2rem;
+  opacity: 0.7;
+}
+
+@keyframes marqueescroll {
+  to {
+    transform: translateX(-50%);
   }
 }
 
@@ -267,6 +321,48 @@ a:hover {
   max-width: 1020px;
   margin: 0 auto;
   padding: 5rem 1.5rem;
+  scroll-margin-top: 90px;
+}
+
+.section-inner {
+  max-width: 1020px;
+  margin: 0 auto;
+}
+
+/* Red field section (Open Source) */
+.section-red {
+  max-width: none;
+  background: var(--red);
+  color: var(--cream);
+}
+
+.section-red .section-kicker {
+  color: var(--cream);
+}
+
+.section-red .red-dot-small {
+  background: var(--cream);
+}
+
+.section-red .section-title {
+  color: var(--cream);
+}
+
+/* Dark field section (Contact) */
+.section-dark {
+  max-width: none;
+  background: var(--ink);
+  color: var(--cream);
+  text-align: center;
+}
+
+.section-dark .section-kicker {
+  justify-content: center;
+  color: var(--red);
+}
+
+.section-dark .section-title {
+  color: var(--cream);
 }
 
 .section-kicker {
@@ -290,11 +386,11 @@ a:hover {
 }
 
 .section-title {
-  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  font-size: clamp(2.8rem, 8vw, 5rem);
   font-weight: 900;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  margin: 0.5rem 0 2rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0.75rem 0 2.5rem;
 }
 
 /* ---------- About ---------- */
@@ -379,16 +475,43 @@ a:hover {
   background: var(--white);
   border: 2px solid var(--ink);
   border-radius: 16px;
-  padding: 1.5rem;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .project-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 6px 6px 0 var(--red);
+  transform: translateY(-6px) rotate(-0.4deg);
+  box-shadow: 8px 8px 0 var(--red);
+}
+
+.project-art {
+  background: var(--red);
+  border-bottom: 2px solid var(--ink);
+  padding: 1.1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.project-art svg {
+  width: 64px;
+  height: 64px;
+  transition: transform 0.3s ease;
+}
+
+.project-card:hover .project-art svg {
+  transform: scale(1.12) rotate(-4deg);
+}
+
+.project-card h3,
+.project-card p,
+.project-card .tags,
+.project-card .project-links {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
 }
 
 .project-card h3 {
@@ -399,6 +522,10 @@ a:hover {
 .project-card p {
   color: var(--ink-soft);
   flex-grow: 1;
+}
+
+.project-card .project-links {
+  padding-bottom: 1.5rem;
 }
 
 .tags {
@@ -426,8 +553,8 @@ a:hover {
 /* ---------- Open source ---------- */
 
 .oss-card {
-  background: var(--red);
-  color: var(--white);
+  background: var(--cream);
+  color: var(--ink);
   border: 2px solid var(--ink);
   border-radius: 16px;
   padding: 2rem;
@@ -442,24 +569,26 @@ a:hover {
 .oss-card p {
   margin-top: 0.5rem;
   max-width: 640px;
+  color: var(--ink-soft);
 }
 
 .oss-big {
   font-size: 1.35rem;
   font-weight: 800;
+  color: var(--ink);
 }
 
 .oss-muted {
   font-weight: 400;
-  opacity: 0.85;
+  color: var(--ink-soft);
 }
 
 .oss-card a {
   display: inline-block;
   margin-top: 1.25rem;
-  color: var(--white);
+  color: var(--red);
   font-weight: 800;
-  border-bottom: 2px solid var(--white);
+  border-bottom: 2px solid var(--red);
 }
 
 .oss-card a:hover {
@@ -484,6 +613,14 @@ a:hover {
 .tags-big li {
   font-size: 0.95rem;
   padding: 0.35rem 0.85rem;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.tags-big li:hover {
+  transform: translateY(-2px);
+  background: var(--red);
+  color: var(--cream);
+  border-color: var(--red);
 }
 
 /* ---------- Training ---------- */
@@ -500,6 +637,12 @@ a:hover {
   border-left: 8px solid var(--red);
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.training-item:hover {
+  transform: translateX(6px);
+  box-shadow: 5px 5px 0 var(--red);
 }
 
 .training-item h3 {
@@ -515,17 +658,9 @@ a:hover {
 
 /* ---------- Contact ---------- */
 
-.contact {
-  text-align: center;
-}
-
-.contact .section-kicker {
-  justify-content: center;
-}
-
 .contact-text {
   font-size: 1.2rem;
-  color: var(--ink-soft);
+  color: #f3e7cf;
   margin-bottom: 2rem;
 }
 
@@ -539,12 +674,12 @@ a:hover {
 .contact-links a {
   display: inline-block;
   padding: 0.8rem 1.6rem;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--cream);
   border-radius: 999px;
-  background: var(--white);
-  color: var(--ink);
+  background: transparent;
+  color: var(--cream);
   font-weight: 800;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .contact-links a:hover {
@@ -553,7 +688,7 @@ a:hover {
   border-color: var(--red);
   color: var(--white);
   transform: translateY(-3px);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 rgba(255, 246, 229, 0.35);
 }
 
 /* ---------- Footer ---------- */
@@ -564,6 +699,31 @@ a:hover {
   text-align: center;
   color: var(--ink-soft);
   font-size: 0.95rem;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .hero-dot,
+  .hero-illustration,
+  .marquee-track,
+  .hero-title,
+  .hero-name,
+  .hero-sub,
+  .hero-actions,
+  .hero-role {
+    animation: none;
+  }
 }
 
 /* ---------- Mobile ---------- */
@@ -599,6 +759,11 @@ a:hover {
     padding: 3.5rem 1.25rem;
   }
 
+  .section-red,
+  .section-dark {
+    padding: 3.5rem 1.25rem;
+  }
+
   .timeline {
     padding-left: 1.5rem;
   }
@@ -609,5 +774,10 @@ a:hover {
 
   .oss-card {
     padding: 1.5rem;
+  }
+
+  .hero-illustration {
+    margin-top: 2rem;
+    box-shadow: 5px 5px 0 var(--red);
   }
 }
