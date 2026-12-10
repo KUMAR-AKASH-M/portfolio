@@ -172,10 +172,10 @@ a:hover {
 
 .hero-title {
   margin: 0;
-  font-size: clamp(3.25rem, 10vw, 7rem);
+  font-size: clamp(3.25rem, 10vw, 6.25rem);
   font-weight: 900;
   line-height: 0.9;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   text-transform: uppercase;
   color: var(--red);
   overflow-wrap: break-word;
