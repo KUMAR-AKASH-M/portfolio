@@ -401,10 +401,10 @@ export default function App() {
             things that ship.
           </p>
           <div className="hero-actions">
-            <Magnet magnetStrength={2} padding={60}>
+            <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
               <a className="btn btn-red" href="#projects" onClick={(e) => scrollToId(e, '#projects')}>See my work</a>
             </Magnet>
-            <Magnet magnetStrength={2} padding={60}>
+            <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
               <a className="btn btn-outline" href="#contact" onClick={(e) => scrollToId(e, '#contact')}>Let&apos;s connect</a>
             </Magnet>
           </div>
@@ -471,10 +471,10 @@ export default function App() {
               <Reveal key={p.name} className="project-card" delay={i * 90}>
                 <SpotlightCard
                   className="project-spotlight"
-                  theme="light"
+                  theme="dark"
                   spotlightColor="rgba(226, 58, 46, 0.45)"
-                  intensity={0.5}
-                  spotlightSize={280}
+                  intensity={0.45}
+                  spotlightSize={300}
                 >
                   <div className="project-art">{ART[p.art]}</div>
                   <h3>{p.name}</h3>
@@ -580,12 +580,12 @@ export default function App() {
                 Open to freelance, collaborations, and full-time roles.
               </p>
               <div className="contact-links">
-                <Magnet magnetStrength={1.5} padding={40}>
+                <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer">
                     GitHub
                   </a>
                 </Magnet>
-                <Magnet magnetStrength={1.5} padding={40}>
+                <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a
                     href="https://www.linkedin.com/in/kumar-akash01"
                     target="_blank"
@@ -594,12 +594,12 @@ export default function App() {
                     LinkedIn
                   </a>
                 </Magnet>
-                <Magnet magnetStrength={1.5} padding={40}>
+                <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
                     X
                   </a>
                 </Magnet>
-                <Magnet magnetStrength={1.5} padding={40}>
+                <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href="mailto:kumaraakash.mishra@gmail.com">Email</a>
                 </Magnet>
               </div>
