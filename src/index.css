@@ -197,6 +197,36 @@ a:hover {
   margin-top: 1rem;
 }
 
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.35rem 0.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.hero-badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #1faa53;
+  animation: badgepulse 2s ease-in-out infinite;
+}
+
+@keyframes badgepulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(31, 170, 83, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(31, 170, 83, 0);
+  }
+}
+
 .hero-actions {
   display: flex;
   gap: 1rem;
@@ -241,6 +271,7 @@ a:hover {
 }
 
 .hero-illustration-wrap {
+  position: relative;
   width: min(680px, 100%);
   margin-top: 3rem;
 }
@@ -251,6 +282,19 @@ a:hover {
   border-radius: 20px;
   box-shadow: 8px 8px 0 var(--red);
   animation: floaty 5s ease-in-out infinite;
+}
+
+.hero-illustration-alt {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.hero-illustration-wrap:hover .hero-illustration-alt {
+  opacity: 1;
 }
 
 @keyframes floaty {
@@ -718,6 +762,7 @@ a:hover {
 
   .hero-dot,
   .hero-illustration,
+  .hero-badge-dot,
   .marquee-track,
   .hero-role {
     animation: none;

@@ -21,6 +21,7 @@ const ROLES = [
 ]
 
 const HERO_IMG = `${import.meta.env.BASE_URL}media-generation-hero-illustration-0-105e4927-9e1f-4c4e-932f-4a7b3f8cb16b.png`
+const HERO_IMG_ALT = `${import.meta.env.BASE_URL}hero-illustration-wave.png`
 
 const MARQUEE_WORDS = [
   'Software Developer',
@@ -549,7 +550,7 @@ export default function App() {
   useGSAP(
     () => {
       if (reducedMotion || !loaded) return undefined
-      gsap.from('.hero-name, .hero-sub, .hero-actions', {
+      gsap.from('.hero-name, .hero-sub, .hero-badge, .hero-actions', {
         y: 24,
         opacity: 0,
         duration: 0.9,
@@ -646,6 +647,10 @@ export default function App() {
             BTech CSE student building in public — open source, web apps, and
             things that ship.
           </p>
+          <p className="hero-badge">
+            <span className="hero-badge-dot" aria-hidden="true" />
+            Open to work · LPU, Punjab
+          </p>
           <div className="hero-actions">
             <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
               <a className="btn btn-red" href="#projects" onClick={(e) => scrollToId(e, '#projects')}>See my work</a>
@@ -659,6 +664,12 @@ export default function App() {
               className="hero-illustration"
               src={HERO_IMG}
               alt="Illustration of Kumar Akash coding on a laptop"
+            />
+            <img
+              className="hero-illustration hero-illustration-alt"
+              src={HERO_IMG_ALT}
+              alt=""
+              aria-hidden="true"
             />
           </div>
         </section>
