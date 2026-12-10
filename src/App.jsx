@@ -123,7 +123,7 @@ const TIMELINE = [
     period: 'Apr 2020 – May 2021',
     title: 'Matriculation',
     place: 'Delhi Public School, Supaul',
-    detail: '60%',
+    detail: '',
   },
   {
     period: 'May 2021 – May 2023',
@@ -135,7 +135,7 @@ const TIMELINE = [
     period: 'Aug 2023 – May 2025',
     title: 'Diploma in Computer Science and Engineering',
     place: '',
-    detail: 'CGPA 7.1',
+    detail: '',
   },
   {
     period: 'Aug 2025 – May 2028',
@@ -298,7 +298,7 @@ export default function App() {
             <p className="about-text">
               I&apos;m a BTech Computer Science student at Lovely Professional
               University (lateral entry, 2025–2028) with a Diploma in Computer
-              Science and Engineering (CGPA 7.1). I contribute to JupyterLab,
+              Science and Engineering. I contribute to JupyterLab,
               build web apps and dev tools, and share the work in public on X
               as{' '}
               <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
