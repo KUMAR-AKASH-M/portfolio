@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin'
+import { Draggable } from 'gsap/Draggable'
+import { InertiaPlugin } from 'gsap/InertiaPlugin'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import SplitText from './bits/SplitText'
@@ -8,7 +11,7 @@ import Magnet from './bits/Magnet'
 import SpotlightCard from './bits/SpotlightCard'
 import './bits/SpotlightCard.css'
 
-gsap.registerPlugin(ScrollTrigger, useGSAP)
+gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin, Draggable, InertiaPlugin, useGSAP)
 
 const ROLES = [
   'Software Developer',
@@ -29,7 +32,18 @@ const MARQUEE_WORDS = [
   'Building in Public',
 ]
 
-function Reveal({ children, className = '', delay = 0 }) {
+const CHAPTERS = [
+  { key: 'hero', selector: '.hero', label: 'Hero' },
+  { key: 'about', selector: '#about', label: 'About' },
+  { key: 'timeline', selector: '#timeline', label: 'Timeline' },
+  { key: 'projects', selector: '#projects', label: 'Projects' },
+  { key: 'opensource', selector: '#opensource', label: 'Open Source' },
+  { key: 'skills', selector: '#skills', label: 'Skills' },
+  { key: 'training', selector: '#training', label: 'Training' },
+  { key: 'contact', selector: '#contact', label: 'Contact' },
+]
+
+function Reveal({ children, className = '', delay = 0, ...rest }) {
   const ref = useRef(null)
   const [visible, setVisible] = useState(false)
 
@@ -54,9 +68,43 @@ function Reveal({ children, className = '', delay = 0 }) {
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
       className={`reveal ${visible ? 'visible' : ''} ${className}`}
+      {...rest}
     >
       {children}
     </div>
+  )
+}
+
+function ScrambleHeading({ statement }) {
+  const ref = useRef(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const st = ScrollTrigger.create({
+      trigger: el,
+      start: 'top 85%',
+      once: true,
+      onEnter: () => {
+        gsap.to(el, {
+          duration: 1.1,
+          ease: 'none',
+          scrambleText: {
+            text: statement,
+            chars: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#<>/*',
+            revealDelay: 0.15,
+            speed: 0.5,
+          },
+        })
+      },
+    })
+    return () => st.kill()
+  }, [statement])
+
+  return (
+    <h2 ref={ref} className="section-title">
+      {statement}
+    </h2>
   )
 }
 
@@ -69,18 +117,122 @@ function SectionHeading({ index, statement, reduced }) {
       {reduced ? (
         <h2 className="section-title">{statement}</h2>
       ) : (
-        <SplitText
-          tag="h2"
-          text={statement}
-          className="section-title"
-          splitType="words"
-          effect="rise"
-          trigger="view"
-          delay={55}
-          duration={0.9}
-        />
+        <ScrambleHeading statement={statement} />
       )}
     </Reveal>
+  )
+}
+
+function Preloader({ onDone }) {
+  const rootRef = useRef(null)
+  const countRef = useRef(null)
+  const barRef = useRef(null)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+
+  useEffect(() => {
+    const obj = { v: 0 }
+    const tween = gsap.to(obj, {
+      v: 100,
+      duration: 1.2,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        if (countRef.current) {
+          countRef.current.textContent = `${String(Math.round(obj.v)).padStart(3, '0')}%`
+        }
+        if (barRef.current) {
+          barRef.current.style.transform = `scaleX(${obj.v / 100})`
+        }
+      },
+      onComplete: () => {
+        gsap.to(rootRef.current, {
+          opacity: 0,
+          duration: 0.4,
+          ease: 'power2.out',
+          onComplete: () => doneRef.current(),
+        })
+      },
+    })
+    return () => tween.kill()
+  }, [])
+
+  return (
+    <div className="preloader" ref={rootRef} aria-hidden="true">
+      <p className="preloader-kicker">Kumar Akash</p>
+      <p className="preloader-title">PORTFOLIO</p>
+      <div className="preloader-bar">
+        <div ref={barRef} className="preloader-bar-fill" />
+      </div>
+      <p className="preloader-count" ref={countRef}>
+        000%
+      </p>
+    </div>
+  )
+}
+
+function CustomCursor({ enabled }) {
+  const dotRef = useRef(null)
+  const ringRef = useRef(null)
+  const labelRef = useRef(null)
+
+  useEffect(() => {
+    if (!enabled) return undefined
+    const dot = dotRef.current
+    const ring = ringRef.current
+    if (!dot || !ring) return undefined
+    document.documentElement.classList.add('has-custom-cursor')
+    gsap.set([dot, ring], { xPercent: -50, yPercent: -50, x: -100, y: -100 })
+
+    const dotX = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power3' })
+    const dotY = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power3' })
+    const ringX = gsap.quickTo(ring, 'x', { duration: 0.45, ease: 'power3' })
+    const ringY = gsap.quickTo(ring, 'y', { duration: 0.45, ease: 'power3' })
+
+    const move = (e) => {
+      dotX(e.clientX)
+      dotY(e.clientY)
+      ringX(e.clientX)
+      ringY(e.clientY)
+    }
+    const over = (e) => {
+      const labelled = e.target.closest('[data-cursor]')
+      const interactive = e.target.closest('a, button')
+      ring.classList.remove('cursor-hover', 'cursor-active')
+      if (labelled) {
+        if (labelRef.current) labelRef.current.textContent = labelled.dataset.cursor || ''
+        ring.classList.add('cursor-active')
+      } else if (interactive) {
+        ring.classList.add('cursor-hover')
+      }
+    }
+    const hide = () => {
+      gsap.to([dot, ring], { opacity: 0, duration: 0.2 })
+    }
+    const show = () => {
+      gsap.to([dot, ring], { opacity: 1, duration: 0.2 })
+    }
+
+    window.addEventListener('mousemove', move)
+    document.addEventListener('mouseover', over)
+    document.documentElement.addEventListener('mouseleave', hide)
+    document.documentElement.addEventListener('mouseenter', show)
+    return () => {
+      window.removeEventListener('mousemove', move)
+      document.removeEventListener('mouseover', over)
+      document.documentElement.removeEventListener('mouseleave', hide)
+      document.documentElement.removeEventListener('mouseenter', show)
+      document.documentElement.classList.remove('has-custom-cursor')
+    }
+  }, [enabled])
+
+  if (!enabled) return null
+  return (
+    <>
+      <div ref={dotRef} className="cursor-dot" aria-hidden="true" />
+      <div ref={ringRef} className="cursor-ring" aria-hidden="true">
+        <span ref={labelRef} className="cursor-label" />
+      </div>
+    </>
   )
 }
 
@@ -254,13 +406,21 @@ const TRAINING = [
 export default function App() {
   const [roleIndex, setRoleIndex] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [activeChapter, setActiveChapter] = useState(0)
   const [reducedMotion] = useState(
     () =>
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
   )
+  const [finePointer] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(pointer: fine)').matches
+  )
+  const [loaded, setLoaded] = useState(reducedMotion)
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
+  const progressRef = useRef(null)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -268,6 +428,41 @@ export default function App() {
     }, 2400)
     return () => clearInterval(timer)
   }, [])
+
+  // Chapter indicator: the section crossing the middle band of the viewport wins
+  useEffect(() => {
+    const targets = CHAPTERS.map((c) => document.querySelector(c.selector)).filter(Boolean)
+    if (!targets.length) return undefined
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          const idx = targets.indexOf(entry.target)
+          if (idx >= 0) setActiveChapter(idx)
+        })
+      },
+      { rootMargin: '-45% 0px -45% 0px' }
+    )
+    targets.forEach((t) => observer.observe(t))
+    return () => observer.disconnect()
+  }, [])
+
+  // Draggable skill stickers (fine pointers only)
+  useEffect(() => {
+    if (reducedMotion || !finePointer) return undefined
+    const instances = Draggable.create('.tags-big li', {
+      type: 'x,y',
+      bounds: '.skill-groups',
+      inertia: true,
+      onPress() {
+        gsap.to(this.target, { scale: 1.15, duration: 0.2, overwrite: 'auto' })
+      },
+      onRelease() {
+        gsap.to(this.target, { scale: 1, duration: 0.3, overwrite: 'auto' })
+      },
+    })
+    return () => instances.forEach((i) => i.kill())
+  }, [reducedMotion, finePointer])
 
   useGSAP(
     () => {
@@ -280,21 +475,17 @@ export default function App() {
       gsap.ticker.add(raf)
       gsap.ticker.lagSmoothing(0)
 
-      // Hero intro: name, role line, sub and buttons rise in after the title
-      gsap.from('.hero-name, .hero-sub, .hero-actions', {
-        y: 24,
-        opacity: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        stagger: 0.12,
-        delay: 0.35,
-      })
-      gsap.from('.hero-illustration-wrap', {
-        y: 48,
-        opacity: 0,
-        duration: 1,
-        ease: 'power3.out',
-        delay: 0.65,
+      // Top scroll-progress bar
+      gsap.set(progressRef.current, { scaleX: 0 })
+      gsap.to(progressRef.current, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: document.body,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.3,
+        },
       })
 
       // Hero illustration drifts down gently as you scroll away
@@ -343,6 +534,29 @@ export default function App() {
     { scope: rootRef, dependencies: [reducedMotion] }
   )
 
+  // Hero intro runs only once the preloader has lifted
+  useGSAP(
+    () => {
+      if (reducedMotion || !loaded) return undefined
+      gsap.from('.hero-name, .hero-sub, .hero-actions', {
+        y: 24,
+        opacity: 0,
+        duration: 0.9,
+        ease: 'power3.out',
+        stagger: 0.12,
+        delay: 0.15,
+      })
+      gsap.from('.hero-illustration-wrap', {
+        y: 48,
+        opacity: 0,
+        duration: 1,
+        ease: 'power3.out',
+        delay: 0.45,
+      })
+    },
+    { scope: rootRef, dependencies: [loaded, reducedMotion] }
+  )
+
   const scrollToId = (e, id) => {
     e.preventDefault()
     setMenuOpen(false)
@@ -357,6 +571,23 @@ export default function App() {
 
   return (
     <div className="page" ref={rootRef}>
+      {!loaded && !reducedMotion && <Preloader onDone={() => setLoaded(true)} />}
+      <CustomCursor enabled={!reducedMotion && finePointer} />
+      <div className="scroll-progress" aria-hidden="true">
+        <div ref={progressRef} className="scroll-progress-fill" />
+      </div>
+      <div className="chapter-rail" aria-hidden="true">
+        <span className="chapter-rail-label">
+          {String(activeChapter + 1).padStart(2, '0')} / {String(CHAPTERS.length).padStart(2, '0')} · {CHAPTERS[activeChapter].label}
+        </span>
+        <span className="chapter-rail-track">
+          <span
+            className="chapter-rail-fill"
+            style={{ height: `${(activeChapter / (CHAPTERS.length - 1)) * 100}%` }}
+          />
+        </span>
+      </div>
+
       <header className="nav">
         <a href="#top" className="nav-logo" onClick={(e) => scrollToId(e, '#top')}>
           <span className="red-dot-small" /> KA
@@ -382,7 +613,7 @@ export default function App() {
           <span className="hero-dot" aria-hidden="true" />
           {reducedMotion ? (
             <h1 className="hero-title">PORTFOLIO</h1>
-          ) : (
+          ) : loaded ? (
             <SplitText
               tag="h1"
               text="PORTFOLIO"
@@ -393,6 +624,10 @@ export default function App() {
               delay={45}
               duration={1}
             />
+          ) : (
+            <h1 className="hero-title" aria-hidden="true" style={{ visibility: 'hidden' }}>
+              PORTFOLIO
+            </h1>
           )}
           <p className="hero-name">Kumar Akash</p>
           <p className="hero-role" key={roleIndex}>{ROLES[roleIndex]}</p>
@@ -468,7 +703,7 @@ export default function App() {
           <SectionHeading index="03 — Projects" statement="Things I shipped." reduced={reducedMotion} />
           <div className="project-grid">
             {PROJECTS.map((p, i) => (
-              <Reveal key={p.name} className="project-card" delay={i * 90}>
+              <Reveal key={p.name} className="project-card" delay={i * 90} data-cursor="VIEW">
                 <SpotlightCard
                   className="project-spotlight"
                   theme="dark"
@@ -528,13 +763,16 @@ export default function App() {
 
         <section id="skills" className="section">
           <SectionHeading index="05 — Skills" statement="Tools I reach for." reduced={reducedMotion} />
+          {finePointer && !reducedMotion && (
+            <p className="draggable-hint">Psst — the stickers below are draggable. Pull one off and drop it anywhere.</p>
+          )}
           <div className="skill-groups">
             {SKILL_GROUPS.map((g, i) => (
               <Reveal key={g.group} delay={i * 90}>
                 <h3>{g.group}</h3>
                 <ul className="tags tags-big">
                   {g.skills.map((s) => (
-                    <li key={s}>{s}</li>
+                    <li key={s} data-cursor="DRAG">{s}</li>
                   ))}
                 </ul>
               </Reveal>
