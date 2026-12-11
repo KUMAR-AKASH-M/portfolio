@@ -149,6 +149,56 @@ function MotionToggle({ motionOn, onToggle }) {
   )
 }
 
+// Multilingual greeting at the start of the hero, Dennis-style: the
+// greeting cycles through major languages while motion is on, and sits
+// on a static "Hello" while motion is off.
+const GREETINGS = [
+  'Hello',
+  'Hola',
+  'Bonjour',
+  'Hallo',
+  'Ciao',
+  'Olá',
+  'नमस्ते',
+  'こんにちは',
+  '안녕하세요',
+  '你好',
+]
+
+function HeroGreeting({ motionOn }) {
+  const [index, setIndex] = useState(0)
+  const textRef = useRef(null)
+
+  useEffect(() => {
+    if (!motionOn) {
+      setIndex(0)
+      return undefined
+    }
+    const id = setInterval(() => setIndex((i) => (i + 1) % GREETINGS.length), 2200)
+    return () => clearInterval(id)
+  }, [motionOn])
+
+  useEffect(() => {
+    if (!motionOn) return undefined
+    const el = textRef.current
+    if (!el) return undefined
+    gsap.fromTo(
+      el,
+      { y: 8, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' }
+    )
+  }, [index, motionOn])
+
+  return (
+    <p className="hero-greeting" aria-label="Hello">
+      <span ref={textRef} className="hero-greeting__word" aria-hidden="true">
+        {GREETINGS[index]}
+      </span>
+      <span aria-hidden="true">,</span>
+    </p>
+  )
+}
+
 // Hero portrait: Kumar's comic-style profile picture, animated by the
 // visitor — cursor tilt on desktop, scroll scrub as the hero leaves,
 // gentle float + tap tilt on touch. Fully static when motion is off.
@@ -509,7 +559,7 @@ const TIMELINE = [
   {
     period: 'Apr 2020 – May 2021',
     title: 'Matriculation',
-    place: 'Delhi Public School, Supaul',
+    place: 'Delhi Public School, Supaul, Bihar',
     detail: '',
   },
   {
@@ -521,7 +571,7 @@ const TIMELINE = [
   {
     period: 'Aug 2023 – May 2025',
     title: 'Diploma in Computer Science and Engineering',
-    place: '',
+    place: 'Lovely Professional University',
     detail: '',
   },
   {
@@ -763,9 +813,21 @@ export default function App() {
     return () => instances.forEach((i) => i.kill())
   }, [motionOn, finePointer, wideScreen])
 
+  // Lenis lives and dies with the motion switch: it is created only
+  // while motion is on, and destroyed when motion turns off. The old
+  // code only called lenis.stop() on motion-off, but a stopped Lenis
+  // preventDefaults every wheel/touch event and its scrollTo() no-ops,
+  // so the page could not be scrolled at all and nav links did nothing.
+  // Destroying it hands scrolling back to the browser; recreating it
+  // on motion-on restores smooth scrolling.
+  // NOTE: useGSAP with dependencies does NOT revert the context on a
+  // dep change by default (it only re-runs the callback), so without
+  // revertOnUpdate the old Lenis survived the toggle and kept scrolling.
+  // revertOnUpdate: true makes the dep change revert first, which runs
+  // the cleanup below and destroys the old Lenis.
   useGSAP(
     () => {
-      if (reducedMotion) return undefined
+      if (reducedMotion || !motionOn) return undefined
 
       const lenis = new Lenis({ duration: 1.15, smoothWheel: true })
       lenisRef.current = lenis
@@ -793,13 +855,13 @@ export default function App() {
         gsap.ticker.remove(raf)
       }
     },
-    { scope: rootRef, dependencies: [reducedMotion] }
+    { scope: rootRef, dependencies: [reducedMotion, motionOn], revertOnUpdate: true }
   )
 
-  // Apply the motion switch: persist it, flag it on <html>, and start/stop
-  // Lenis, the GSAP timeline and every ScrollTrigger accordingly.
-  // Declared AFTER the Lenis setup above so that on mount Lenis already
-  // exists when this effect stops it (stored motion off).
+  // Apply the motion switch: persist it, flag it on <html>, and pause
+  // the GSAP timeline and every ScrollTrigger accordingly. Lenis itself
+  // is owned by the useGSAP above (created/destroyed with the switch),
+  // not started/stopped here.
   useEffect(() => {
     document.documentElement.dataset.motion = motionOn ? 'on' : 'off'
     try {
@@ -808,12 +870,10 @@ export default function App() {
       // storage unavailable — the switch still works for this visit
     }
     if (motionOn) {
-      lenisRef.current?.start()
       gsap.globalTimeline.resume()
       ScrollTrigger.getAll().forEach((t) => t.enable())
       ScrollTrigger.refresh()
     } else {
-      lenisRef.current?.stop()
       gsap.globalTimeline.pause()
       ScrollTrigger.getAll().forEach((t) => t.disable())
     }
@@ -841,7 +901,7 @@ export default function App() {
       tl.from('.hero-masthead', { y: 16, opacity: 0, duration: 0.4 })
         .from('.hero-title', { y: 24, opacity: 0, duration: 0.45 }, '-=0.25')
         .from(
-          '.hero-sub, .hero-actions',
+          '.hero-greeting, .hero-sub, .hero-actions',
           { y: 16, opacity: 0, duration: 0.4, stagger: 0.08 },
           '-=0.25'
         )
@@ -915,6 +975,7 @@ export default function App() {
           </div>
           <div className="hero-body">
             <div className="hero-copy">
+              <HeroGreeting motionOn={motionOn} />
               <h1 className="hero-title">Kumar Akash</h1>
               <p className="hero-sub">
                 BTech CSE at LPU · Open-Source Contributor
