@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Draggable } from 'gsap/Draggable'
@@ -12,6 +12,27 @@ gsap.registerPlugin(ScrollTrigger, Draggable, InertiaPlugin, useGSAP)
 
 const PFP_IMG = `${import.meta.env.BASE_URL}kumar-pfp.jpg`
 const EMAIL = 'kumaraakash.mishra@gmail.com'
+
+// 3D hanging ID card (React Bits Lanyard, three.js). Lazy-loaded so the
+// three.js chunk never blocks first paint; the loader covers its load.
+// If the chunk fails, fall back to the static 2D card.
+const Lanyard = lazy(() => import('./bits/Lanyard'))
+
+class LanyardBoundary extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
+  }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) return <HeroIdCard motionOn />
+    return this.props.children
+  }
+}
 
 const CHAPTERS = [
   { key: 'hero', selector: '.hero', label: 'Hero' },
@@ -1085,7 +1106,34 @@ export default function App() {
                 </Magnet>
               </div>
             </div>
-            <HeroIdCard motionOn={motionOn} />
+            {motionOn ? (
+              <figure className="hero-figure id-card-figure" aria-label="Kumar Akash ID badge">
+                <LanyardBoundary>
+                  <Suspense fallback={null}>
+                    <div className="hero-lanyard" data-cursor="DRAG">
+                      <Lanyard
+                        frontImage={`${import.meta.env.BASE_URL}card-front.jpg`}
+                        backImage={`${import.meta.env.BASE_URL}card-back.png`}
+                        strapImage={`${import.meta.env.BASE_URL}strap.png`}
+                        cardColor="#fff6e5"
+                        strapColor="#1a1a1a"
+                        finish="glossy"
+                        cornerRadius={0.25}
+                        size={wideScreen ? 0.62 : 0.72}
+                        strapLength={wideScreen ? 0.45 : 0.4}
+                        anchor="center"
+                        strapWidth={0.65}
+                        metal="graphite"
+                        breeze={0}
+                        intro={false}
+                      />
+                    </div>
+                  </Suspense>
+                </LanyardBoundary>
+              </figure>
+            ) : (
+              <HeroIdCard motionOn={motionOn} />
+            )}
           </div>
         </section>
 

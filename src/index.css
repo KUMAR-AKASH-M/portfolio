@@ -509,6 +509,15 @@ html[data-motion="off"] .id-card-swing {
   touch-action: auto;
 }
 
+/* 3D lanyard container: fills the hero figure column; pulled up by the
+   hero grid gap so the strap hangs flush from the masthead rule. */
+.hero-lanyard {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  margin-top: calc(-1 * clamp(1rem, 2.5vh, 2rem));
+}
+
 @media (max-width: 960px) {
   .hero {
     height: auto;
@@ -531,6 +540,12 @@ html[data-motion="off"] .id-card-swing {
 
   .id-card-strap {
     height: clamp(64px, 11svh, 110px);
+  }
+
+  .hero-lanyard {
+    flex: none;
+    height: 540px;
+    margin-top: 0;
   }
 }
 
@@ -633,6 +648,10 @@ html[data-motion="off"] .id-card-swing {
 
   .id-card-meta__role {
     font-size: 0.65rem;
+  }
+
+  .hero-lanyard {
+    height: 470px;
   }
 }
 
