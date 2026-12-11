@@ -1,14 +1,12 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { Draggable } from 'gsap/Draggable'
-import { InertiaPlugin } from 'gsap/InertiaPlugin'
 import { useGSAP } from '@gsap/react'
 import Lenis from 'lenis'
 import SplitText from './bits/SplitText'
 import Magnet from './bits/Magnet'
 
-gsap.registerPlugin(ScrollTrigger, Draggable, InertiaPlugin, useGSAP)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const PFP_IMG = `${import.meta.env.BASE_URL}kumar-pfp.jpg`
 const EMAIL = 'kumaraakash.mishra@gmail.com'
@@ -88,69 +86,123 @@ function SectionHeading({ index, statement }) {
   )
 }
 
+// Sticker cursor, Mat Voyce-style, in Kumar's palette: a chunky
+// cartoon arrow with a cream face, ink outline and red 3D extrusion
+// (the same hard offset as the site's shadows). The icon swaps per
+// zone: pointing hand over links, open hand over drag zones (fist
+// while pressing), and a red label pill under the icon wherever a
+// data-cursor label is set. Follows instantly, no lag or trail.
+const CURSOR_SHAPES = {
+  arrow: <path d="M7 3 L7 37 L15.5 29.5 L20.5 42 L26.5 39.5 L21.5 27.5 L34 27.5 Z" />,
+  hand: (
+    <>
+      <rect x="13" y="25" width="23" height="19" rx="7" />
+      <rect x="20" y="4" width="8.5" height="26" rx="4.25" />
+      <path d="M13 33 C8 31 6.5 26.5 9.5 24 C12 22.3 15 24 16 27" />
+      <path d="M28.5 27 L36 27 M28.5 33 L36 33" fill="none" />
+    </>
+  ),
+  open: (
+    <>
+      <rect x="14" y="26" width="21" height="18" rx="7" />
+      <rect x="12.5" y="12" width="6.5" height="19" rx="3.25" transform="rotate(-18 16 29)" />
+      <rect x="20" y="5" width="6.5" height="25" rx="3.25" transform="rotate(-6 23 29)" />
+      <rect x="27.5" y="6" width="6.5" height="24" rx="3.25" transform="rotate(5 31 29)" />
+      <rect x="34.5" y="11" width="6" height="19" rx="3" transform="rotate(17 37 29)" />
+      <path d="M14 36 C9 35 6.5 31 8.5 28.5 C10.3 26.3 13.5 27.5 15 30" />
+    </>
+  ),
+  fist: (
+    <>
+      <rect x="12" y="17" width="25" height="25" rx="9" />
+      <path d="M19.5 17 L19.5 27 M26 17 L26 27 M32.5 17 L32.5 27" fill="none" />
+      <path d="M12 32 C17 28.5 24 28.5 30 31.5" fill="none" />
+    </>
+  ),
+}
+
+function CursorIcon({ shape }) {
+  return (
+    <svg className={`cursor-icon cursor-icon-${shape}`} viewBox="0 0 48 48" aria-hidden="true">
+      <g transform="translate(5 5)" fill="#e23a2e" stroke="none">
+        {CURSOR_SHAPES[shape]}
+      </g>
+      <g fill="#fff6e5" stroke="#1a1a1a" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
+        {CURSOR_SHAPES[shape]}
+      </g>
+    </svg>
+  )
+}
+
 function CustomCursor({ enabled }) {
-  const dotRef = useRef(null)
-  const ringRef = useRef(null)
+  const wrapRef = useRef(null)
   const labelRef = useRef(null)
 
   useEffect(() => {
     if (!enabled) return undefined
-    const dot = dotRef.current
-    const ring = ringRef.current
-    if (!dot || !ring) return undefined
+    const wrap = wrapRef.current
+    if (!wrap) return undefined
     document.documentElement.classList.add('has-custom-cursor')
-    gsap.set([dot, ring], { xPercent: -50, yPercent: -50, x: -100, y: -100 })
-
-    const dotX = gsap.quickTo(dot, 'x', { duration: 0.12, ease: 'power3' })
-    const dotY = gsap.quickTo(dot, 'y', { duration: 0.12, ease: 'power3' })
-    const ringX = gsap.quickTo(ring, 'x', { duration: 0.45, ease: 'power3' })
-    const ringY = gsap.quickTo(ring, 'y', { duration: 0.45, ease: 'power3' })
-
+    let state = 'arrow'
+    let pressing = false
+    const setState = (next, label) => {
+      state = next
+      wrap.dataset.state = pressing && next === 'open' ? 'fist' : next
+      if (labelRef.current) {
+        labelRef.current.textContent = label || ''
+        labelRef.current.classList.toggle('cursor-pill-on', Boolean(label) && !pressing)
+      }
+    }
     const move = (e) => {
-      dotX(e.clientX)
-      dotY(e.clientY)
-      ringX(e.clientX)
-      ringY(e.clientY)
+      wrap.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`
+      wrap.classList.add('cursor-on')
     }
     const over = (e) => {
       const labelled = e.target.closest('[data-cursor]')
       const interactive = e.target.closest('a, button')
-      ring.classList.remove('cursor-hover', 'cursor-active')
       if (labelled) {
-        if (labelRef.current) labelRef.current.textContent = labelled.dataset.cursor || ''
-        ring.classList.add('cursor-active')
+        const label = labelled.dataset.cursor || ''
+        setState(label === 'DRAG' ? 'open' : 'hand', label)
       } else if (interactive) {
-        ring.classList.add('cursor-hover')
+        setState('hand', '')
+      } else {
+        setState('arrow', '')
       }
     }
-    const hide = () => {
-      gsap.to([dot, ring], { opacity: 0, duration: 0.2 })
+    const down = () => {
+      pressing = true
+      if (state === 'open') setState('open', 'DRAG')
     }
-    const show = () => {
-      gsap.to([dot, ring], { opacity: 1, duration: 0.2 })
+    const up = () => {
+      pressing = false
+      setState(state, state === 'open' ? 'DRAG' : labelRef.current?.textContent)
     }
+    const hide = () => wrap.classList.remove('cursor-on')
 
     window.addEventListener('mousemove', move)
     document.addEventListener('mouseover', over)
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
     document.documentElement.addEventListener('mouseleave', hide)
-    document.documentElement.addEventListener('mouseenter', show)
     return () => {
       window.removeEventListener('mousemove', move)
       document.removeEventListener('mouseover', over)
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
       document.documentElement.removeEventListener('mouseleave', hide)
-      document.documentElement.removeEventListener('mouseenter', show)
       document.documentElement.classList.remove('has-custom-cursor')
     }
   }, [enabled])
 
   if (!enabled) return null
   return (
-    <>
-      <div ref={dotRef} className="cursor-dot" aria-hidden="true" />
-      <div ref={ringRef} className="cursor-ring" aria-hidden="true">
-        <span ref={labelRef} className="cursor-label" />
-      </div>
-    </>
+    <div ref={wrapRef} className="sticker-cursor" data-state="arrow" aria-hidden="true">
+      <CursorIcon shape="arrow" />
+      <CursorIcon shape="hand" />
+      <CursorIcon shape="open" />
+      <CursorIcon shape="fist" />
+      <span ref={labelRef} className="cursor-pill" />
+    </div>
   )
 }
 
@@ -633,6 +685,20 @@ const ART = {
       <path d="M52 58 a26 26 0 0 1 0 -38" />
     </svg>
   ),
+  grad: (
+    <svg viewBox="0 0 64 64" fill="none" stroke="#fff6e5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polygon points="32,14 58,26 32,38 6,26" />
+      <path d="M18 32 L18 44 C18 50 46 50 46 44 L46 32" />
+      <line x1="58" y1="26" x2="58" y2="40" />
+      <circle cx="58" cy="44" r="2.5" />
+    </svg>
+  ),
+  leaf: (
+    <svg viewBox="0 0 64 64" fill="none" stroke="#fff6e5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M50 10 C30 12 16 24 14 44 C14 48 15 52 16 54 C20 54 44 52 50 34 C53 25 52 16 50 10 Z" />
+      <path d="M16 54 C24 40 36 28 48 18" />
+    </svg>
+  ),
   nodes: (
     <svg viewBox="0 0 64 64" fill="none" stroke="#fff6e5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="16" cy="18" r="6" />
@@ -672,68 +738,148 @@ const TIMELINE = [
   },
 ]
 
-const FEATURED_PROJECTS = [
+// Manga-panel projects, Divyanshu-style: alternating wide/narrow
+// rows with a slanted seam, halftone visual panel, hover inverts the
+// body to ink and fires the visual red. Secondary projects live on
+// the shelf below as book spines.
+const PANEL_PROJECTS = [
   {
-    name: 'Micro-metaverse',
-    desc: 'Walkable 3D mini-metaverse of the LPU campus with avatar, proximity chat and voice; universal locations via Mapbox Geocoding and shareable links.',
-    tags: ['React', 'Vite', 'Mapbox', 'Three.js'],
-    repo: 'https://github.com/KUMAR-AKASH-M/micro-metaverse',
-    art: 'globe',
+    name: 'TutorConnect',
+    role: 'Full Stack',
+    desc: 'Online tutoring platform: students find tutors, book sessions and track milestones; tutors manage schedules and earnings.',
+    tags: ['Next.js', 'TypeScript', 'Node.js', 'MongoDB'],
+    repo: 'https://github.com/KUMAR-AKASH-M/TutorConnect',
+    live: 'https://tutor-connect-ds8i.vercel.app/',
+    art: 'grad',
+  },
+  {
+    name: 'VartaCast',
+    role: 'Full Stack · Realtime',
+    desc: 'Riverside-style remote recording studio for podcasts, with multi-track recording and shareable episode links.',
+    tags: ['Next.js', 'Express', 'Socket.IO', 'WebRTC'],
+    repo: 'https://github.com/KUMAR-AKASH-M/VartaCast',
+    art: 'mic',
   },
   {
     name: 'TapTag',
-    desc: 'Android NFC/RFID card reader app.',
-    tags: ['Kotlin', 'Android'],
+    role: 'Android',
+    desc: 'NFC/RFID card reader that dumps Mifare Classic sectors, UIDs and NDEF from real cards like my college ID.',
+    tags: ['Kotlin', 'Android', 'NFC'],
     repo: 'https://github.com/KUMAR-AKASH-M/TapTag',
     art: 'nfc',
   },
   {
-    name: 'VartaCast',
-    desc: 'Riverside-style remote recording studio for podcasts.',
-    tags: ['Next.js', 'React', 'Node.js', 'MongoDB', 'Socket.IO'],
-    repo: 'https://github.com/KUMAR-AKASH-M/VartaCast',
-    art: 'mic',
+    name: 'Micro-metaverse',
+    role: '3D · Realtime',
+    desc: 'Walkable 3D mini-metaverse of the LPU campus, and any place on Earth via Mapbox search, with proximity chat.',
+    tags: ['React', 'Three.js', 'Mapbox', 'Socket.IO'],
+    repo: 'https://github.com/KUMAR-AKASH-M/micro-metaverse',
+    art: 'globe',
+  },
+  {
+    name: 'Dhanvantari Vatika',
+    role: 'Mobile · VR',
+    desc: 'Ayurvedic garden and store app with a Babylon.js VR garden view and Stripe checkout.',
+    tags: ['React Native', 'Expo', 'Babylon.js', 'Stripe'],
+    repo: 'https://github.com/KUMAR-AKASH-M/Dhanvantari-Vatika-App',
+    art: 'leaf',
+  },
+  {
+    name: 'Veyra',
+    role: 'Web3',
+    desc: 'Decentralized betting platform on Solana, with a patched anchor-syn in the Anchor program.',
+    tags: ['Solana', 'Anchor', 'Rust', 'Next.js'],
+    repo: 'https://github.com/KUMAR-AKASH-M/Veyra',
+    art: 'nodes',
   },
 ]
 
-const MORE_PROJECTS = [
+const SHELF_PROJECTS = [
   {
-    name: 'Veyra',
-    desc: 'Decentralized betting platform on Solana.',
-    tags: ['Solana', 'Anchor', 'Rust', 'Next.js', 'TypeScript'],
-    repo: 'https://github.com/KUMAR-AKASH-M/Veyra',
+    name: 'OnyxNotch',
+    desc: 'Mac-style notch for Windows, native C++.',
+    tag: 'C++ · Win32',
+    repo: 'https://github.com/KUMAR-AKASH-M/OnyxNotch',
+  },
+  {
+    name: 'PhantomTyper',
+    desc: 'Phone as a Bluetooth HID keyboard and mouse, plus an accessibility auto-typer.',
+    tag: 'Kotlin · Compose',
+    repo: 'https://github.com/KUMAR-AKASH-M/PhantomTyper',
+  },
+  {
+    name: 'GhostLine',
+    desc: 'Secure closed-group comms prototype for defence personnel (SIH problem 25184).',
+    tag: 'Expo · Crypto',
+    repo: 'https://github.com/KUMAR-AKASH-M/ghostline',
   },
   {
     name: 'Timetable Planner',
-    desc: 'Personal timetable and clash detection with alternative-section suggestions.',
-    tags: ['React', 'Vite'],
+    desc: 'Course catalogue, weekly grid and clash detection with alternative sections.',
+    tag: 'React · Vite',
     repo: 'https://github.com/KUMAR-AKASH-M/timetable-planner',
     live: 'https://kumar-akash-m.github.io/timetable-planner/',
   },
   {
+    name: 'Scholarship Scam Detection',
+    desc: 'Flags fraudulent scholarship schemes; team build, live on Vercel.',
+    tag: 'Next.js · Team',
+    repo: 'https://github.com/KUMAR-AKASH-M/ScholarshipScamDetectionPlatform',
+    live: 'https://scholarship-scam-detection-platform.vercel.app/',
+  },
+  {
     name: 'many-minds',
-    desc: 'Offline multi-model agent CLI — several small specialist models working together.',
-    tags: ['Python', 'CLI'],
+    desc: 'Offline multi-model agent CLI: several small specialist models working together.',
+    tag: 'Python · CLI',
     repo: 'https://github.com/KUMAR-AKASH-M/many-minds',
   },
 ]
 
-const SKILL_GROUPS = [
+// Skill layers, Divyanshu-style: full-screen sticky panels that stack
+// as you scroll, header strips accumulating like index tabs, each
+// layer proven by the projects that use it. Last panel is red.
+const SKILL_LAYERS = [
   {
-    group: 'Languages',
-    skills: ['C++', 'JavaScript', 'TypeScript', 'Python', 'Java', 'SQL', 'Kotlin', 'Rust'],
+    name: 'Languages',
+    gloss: 'What I write in',
+    skills: ['TypeScript', 'JavaScript', 'Python', 'Kotlin', 'C++', 'Rust', 'Java', 'SQL'],
+    usedIn: '',
   },
   {
-    group: 'Frontend',
-    skills: ['React.js', 'Next.js', 'Tailwind CSS', 'HTML', 'CSS', 'Three.js'],
+    name: 'Interface',
+    gloss: 'What people touch',
+    skills: ['React', 'Next.js', 'React Native', 'Tailwind CSS', 'Three.js', 'GSAP'],
+    usedIn: 'TutorConnect · VartaCast · Micro-metaverse',
   },
   {
-    group: 'Backend & Database',
-    skills: ['Node.js', 'Express.js', 'MongoDB', 'PostgreSQL', 'Redis'],
+    name: 'API',
+    gloss: 'What answers',
+    skills: ['Node.js', 'Express', 'Socket.IO', 'WebRTC', 'REST APIs', 'JWT', 'Swagger'],
+    usedIn: 'VartaCast · TutorConnect',
   },
   {
-    group: 'Tools',
-    skills: ['Git', 'GitHub', 'Docker', 'Firebase', 'WebSockets', 'REST APIs', 'Mapbox'],
+    name: 'Data',
+    gloss: 'What remembers',
+    skills: ['MongoDB', 'PostgreSQL', 'Redis', 'Firebase'],
+    usedIn: 'TutorConnect · VartaCast',
+  },
+  {
+    name: 'Mobile & Native',
+    gloss: 'What runs on the device',
+    skills: ['Android', 'Jetpack Compose', 'NFC', 'Bluetooth HID', 'Win32'],
+    usedIn: 'TapTag · PhantomTyper · OnyxNotch',
+  },
+  {
+    name: 'Web3',
+    gloss: 'What proves',
+    skills: ['Solana', 'Anchor', 'Rust'],
+    usedIn: 'Veyra',
+  },
+  {
+    name: 'Ship',
+    gloss: 'What gets it live',
+    skills: ['Git', 'GitHub', 'Docker', 'Vercel', 'Render', 'GitHub Pages'],
+    usedIn: 'Everything above',
   },
 ]
 
@@ -754,6 +900,56 @@ const TRAINING = [
     detail: '2nd position · Mar 2025',
   },
 ]
+
+function ShelfProjects() {
+  const [hovered, setHovered] = useState(-1)
+  const spines = [...PANEL_PROJECTS, ...SHELF_PROJECTS]
+  return (
+    <div className="shelf">
+      <div className="shelf-head">
+        <h3 className="shelf-title">Also on the shelf.</h3>
+        <p className="shelf-hint">Every project as a volume. Pull one out.</p>
+        <div className="shelf-spines" aria-hidden="true">
+          {spines.map((p, i) => (
+            <span
+              key={p.name}
+              className={`spine spine-${i % 3}${i === spines.length - 1 ? ' spine-lean' : ''}${
+                hovered === i - PANEL_PROJECTS.length ? ' spine-out' : ''
+              }`}
+            >
+              {p.name}
+            </span>
+          ))}
+        </div>
+      </div>
+      <ul className="shelf-rows">
+        {SHELF_PROJECTS.map((p, i) => (
+          <li
+            key={p.name}
+            className="shelf-row"
+            onMouseEnter={() => setHovered(i)}
+            onMouseLeave={() => setHovered(-1)}
+          >
+            <span className="shelf-code">A{i + 1}</span>
+            <span className="shelf-name">{p.name}</span>
+            <span className="shelf-desc">{p.desc}</span>
+            <span className="shelf-tag">{p.tag}</span>
+            <span className="shelf-links">
+              <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
+                GitHub ↗
+              </a>
+              {p.live && (
+                <a href={p.live} target="_blank" rel="noreferrer" data-cursor="VIEW">
+                  Live ↗
+                </a>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -890,36 +1086,6 @@ export default function App() {
     targets.forEach((t) => observer.observe(t))
     return () => observer.disconnect()
   }, [])
-
-  // Draggable skill stickers (fine pointers on wide screens only — on
-  // phones the chips are a static pill grid so they never hijack scrolling)
-  // Gated on the motion switch: turning motion off kills the draggables.
-  useEffect(() => {
-    if (!motionOn || !finePointer || !wideScreen) return undefined
-    // Bounds are each group's own chip list, not the whole skills grid:
-    // the grid-level bounds made Draggable clamp the last row of the last
-    // group up by 70px on load (its Reveal wrapper is still translated
-    // 36px when Draggable measures), piling REST APIs / Mapbox over the
-    // rows above. Per-group bounds are translation-invariant, so no chip
-    // is ever clamped on init.
-    const instances = []
-    document.querySelectorAll('.skill-groups .tags-big').forEach((ul) => {
-      instances.push(
-        ...Draggable.create(ul.querySelectorAll('li'), {
-          type: 'x,y',
-          bounds: ul,
-          inertia: true,
-          onPress() {
-            gsap.to(this.target, { scale: 1.15, duration: 0.2, overwrite: 'auto' })
-          },
-          onRelease() {
-            gsap.to(this.target, { scale: 1, duration: 0.3, overwrite: 'auto' })
-          },
-        }),
-      )
-    })
-    return () => instances.forEach((i) => i.kill())
-  }, [motionOn, finePointer, wideScreen])
 
   // Lenis lives and dies with the motion switch: it is created only
   // while motion is on, and destroyed when motion turns off. The old
@@ -1185,68 +1351,86 @@ export default function App() {
           </div>
         </section>
 
-        <section id="projects" className="section">
+        <section id="projects" className="section section-wide">
           <SectionHeading index="03 — Projects" statement="Things I shipped." />
-          <div className="featured-list">
-            {FEATURED_PROJECTS.map((p, i) => (
-              <Reveal key={p.name} className="featured-card" delay={i * 90} data-cursor="VIEW">
-                <div className="featured-visual">{ART[p.art]}</div>
-                <div className="featured-body">
-                  <h3>{p.name}</h3>
-                  <p>{p.desc}</p>
-                  <ul className="tags">
-                    {p.tags.map((t) => (
-                      <li key={t}>{t}</li>
-                    ))}
-                  </ul>
-                  <div className="project-links">
-                    <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
-                      GitHub →
-                    </a>
-                  </div>
-                </div>
+          <div className="panel-rows">
+            {[0, 2, 4].map((rowStart, row) => (
+              <Reveal key={rowStart} className={`panel-row${row % 2 ? ' panel-row-flip' : ''}`} delay={row * 60}>
+                {PANEL_PROJECTS.slice(rowStart, rowStart + 2).map((p, j) => (
+                  <article key={p.name} className="panel" data-cursor="VIEW">
+                    <div className="panel-visual">
+                      {ART[p.art]}
+                      <span className="panel-ghost" aria-hidden="true">
+                        {String(rowStart + j + 1).padStart(2, '0')}
+                      </span>
+                      <span className="panel-badge">{String(rowStart + j + 1).padStart(2, '0')}</span>
+                    </div>
+                    <div className="panel-body">
+                      <p className="panel-eyebrow">
+                        Project {String(rowStart + j + 1).padStart(2, '0')} — {p.role}
+                      </p>
+                      <h3 className="panel-name">{p.name}</h3>
+                      <p className="panel-desc">{p.desc}</p>
+                      <div className="panel-foot">
+                        <span className="panel-tags">{p.tags.join(' · ')}</span>
+                        <span className="panel-links">
+                          {p.live && (
+                            <a href={p.live} target="_blank" rel="noreferrer" data-cursor="VIEW">
+                              Live ↗
+                            </a>
+                          )}
+                          <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
+                            GitHub ↗
+                          </a>
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                ))}
               </Reveal>
             ))}
           </div>
-          <h3 className="more-projects-title">More Projects</h3>
-          <ul className="more-projects">
-            {MORE_PROJECTS.map((p) => (
-              <li key={p.name} className="more-project">
-                <span className="more-project-name">{p.name}</span>
-                <span className="more-project-desc">{p.desc}</span>
-                <span className="more-project-tags">{p.tags.slice(0, 3).join(' · ')}</span>
-                <span className="more-project-links">
-                  <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
-                    GitHub →
-                  </a>
-                  {p.live && (
-                    <a href={p.live} target="_blank" rel="noreferrer" data-cursor="VIEW">
-                      Live →
-                    </a>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <ShelfProjects />
         </section>
 
-        <section id="skills" className="section">
-          <SectionHeading index="04 — Skills" statement="Tools I reach for." />
-          {finePointer && motionOn && wideScreen && (
-            <p className="draggable-hint">Psst — the stickers below are draggable. Pull one off and drop it anywhere.</p>
-          )}
-          <div className="skill-groups">
-            {SKILL_GROUPS.map((g, i) => (
-              <Reveal key={g.group} delay={i * 90}>
-                <h3>{g.group}</h3>
-                <ul className="tags tags-big">
-                  {g.skills.map((s) => (
-                    <li key={s} data-cursor="DRAG">{s}</li>
+        <section id="skills" className="skills-layers">
+          <div className="skills-head">
+            <p className="section-kicker">
+              <span className="red-dot-small" /> 04 — Skills
+            </p>
+            <h2 className="section-title">Every layer.</h2>
+            <p className="skills-sub">
+              Not a wall of logos. Keep scrolling and the layers stack up: what I use at each
+              level of a product, and the projects that prove it.
+            </p>
+          </div>
+          {SKILL_LAYERS.map((layer, i) => (
+            <div
+              key={layer.name}
+              className={`layer${i === SKILL_LAYERS.length - 1 ? ' layer-red' : ''}`}
+              style={{ '--i': i }}
+            >
+              <div className="layer-strip">
+                <span className="layer-num">{String(i).padStart(2, '0')}</span>
+                <span className="layer-strip-name">{layer.name}</span>
+                <span className="layer-strip-gloss">{layer.gloss}</span>
+              </div>
+              <div className="layer-main">
+                <h3 className="layer-title">{layer.name}</h3>
+                <p className="layer-gloss">{layer.gloss}</p>
+                <ul className="layer-chips">
+                  {layer.skills.map((s) => (
+                    <li key={s}>{s}</li>
                   ))}
                 </ul>
-              </Reveal>
-            ))}
-          </div>
+                {layer.usedIn && (
+                  <p className="layer-used">
+                    <span>Used in</span> {layer.usedIn}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
         </section>
 
         <TimelineSection motionOn={motionOn} finePointer={finePointer} wideScreen={wideScreen} />
