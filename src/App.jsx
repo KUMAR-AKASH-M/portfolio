@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Draggable } from 'gsap/Draggable'
@@ -149,9 +149,10 @@ function MotionToggle({ motionOn, onToggle }) {
   )
 }
 
-// Multilingual greeting at the start of the hero, Dennis-style: the
-// greeting cycles through major languages while motion is on, and sits
-// on a static "Hello" while motion is off.
+// Multilingual greetings in the loader, Dennis-style: on a first visit
+// (motion on) a full-screen loader cycles "Hello" through major
+// languages, then slides up to reveal the hero. Return visits in the
+// same session skip it, and motion off never shows it.
 const GREETINGS = [
   'Hello',
   'Hola',
@@ -165,155 +166,223 @@ const GREETINGS = [
   '你好',
 ]
 
-function HeroGreeting({ motionOn }) {
+function Loader({ onExitStart, onDone }) {
   const [index, setIndex] = useState(0)
-  const textRef = useRef(null)
+  const rootRef = useRef(null)
 
   useEffect(() => {
-    if (!motionOn) {
-      setIndex(0)
-      return undefined
+    const html = document.documentElement
+    html.style.overflow = 'hidden'
+    // The page reserves a stable scrollbar gutter; without this the
+    // fixed loader leaves a cream strip along the right edge.
+    html.style.scrollbarGutter = 'auto'
+    const timers = []
+    // First greeting holds a beat, then the rest cycle fast.
+    let t = 550
+    for (let i = 1; i < GREETINGS.length; i += 1) {
+      timers.push(setTimeout(() => setIndex(i), t))
+      t += 130
     }
-    const id = setInterval(() => setIndex((i) => (i + 1) % GREETINGS.length), 2200)
-    return () => clearInterval(id)
-  }, [motionOn])
-
-  useEffect(() => {
-    if (!motionOn) return undefined
-    const el = textRef.current
-    if (!el) return undefined
-    gsap.fromTo(
-      el,
-      { y: 8, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.45, ease: 'power2.out' }
+    timers.push(
+      setTimeout(() => {
+        onExitStart?.()
+        gsap.to(rootRef.current, {
+          yPercent: -100,
+          duration: 0.65,
+          ease: 'power4.inOut',
+          onComplete: () => onDone?.(),
+        })
+      }, t + 150)
     )
-  }, [index, motionOn])
+    return () => {
+      timers.forEach(clearTimeout)
+      html.style.overflow = ''
+      html.style.scrollbarGutter = ''
+    }
+  }, [onExitStart, onDone])
 
   return (
-    <p className="hero-greeting" aria-label="Hello">
-      <span ref={textRef} className="hero-greeting__word" aria-hidden="true">
-        {GREETINGS[index]}
-      </span>
-      <span aria-hidden="true">,</span>
-    </p>
+    <div ref={rootRef} className="loader" aria-hidden="true">
+      <p className="loader__greeting">
+        <span className="loader__dot" />
+        <span>{GREETINGS[index]}</span>
+      </p>
+      <p className="loader__caption">Kumar Akash — Portfolio · 2026–27</p>
+    </div>
   )
 }
 
-// Hero portrait: Kumar's comic-style profile picture, animated by the
-// visitor — cursor tilt on desktop, scroll scrub as the hero leaves,
-// gentle float + tap tilt on touch. Fully static when motion is off.
-function HeroPortrait({ motionOn }) {
-  const mediaRef = useRef(null)
-  const frameRef = useRef(null)
-  const [tapped, setTapped] = useState(false)
+// Hero ID card: Anup-style hanging badge in Kumar's poster palette,
+// designed with Gemini. Ink lanyard strap with repeated printed text,
+// flat clip, comic portrait edge-to-edge, red name/role band, hard
+// offset shadow. Draggable with 2D pendulum + twist physics; still at
+// rest, static when motion is off.
+const STRAP_TEXT = "KUMAR AKASH · JUPYTERLAB · GSOC '27 · "
+
+function HeroIdCard({ motionOn }) {
+  const swingRef = useRef(null)
 
   useEffect(() => {
-    const frame = frameRef.current
-    const media = mediaRef.current
-    if (!frame || !media || !motionOn) return undefined
-    const fine = window.matchMedia('(pointer: fine)').matches
-    let cleanupCursor = null
-
-    if (fine) {
-      const rX = gsap.quickTo(frame, 'rotation', { duration: 0.5, ease: 'power3' })
-      const xTo = gsap.quickTo(frame, 'x', { duration: 0.5, ease: 'power3' })
-      const yTo = gsap.quickTo(frame, 'y', { duration: 0.5, ease: 'power3' })
-      const sTo = gsap.quickTo(frame, 'scale', { duration: 0.4, ease: 'power3' })
-      const onMove = (e) => {
-        const r = frame.getBoundingClientRect()
-        const px = (e.clientX - (r.left + r.width / 2)) / r.width
-        const py = (e.clientY - (r.top + r.height / 2)) / r.height
-        rX(px * 6)
-        xTo(px * 14)
-        yTo(py * 10)
-      }
-      const onEnter = () => sTo(1.03)
-      const onLeave = () => {
-        rX(0)
-        xTo(0)
-        yTo(0)
-        sTo(1)
-      }
-      frame.addEventListener('mousemove', onMove)
-      frame.addEventListener('mouseenter', onEnter)
-      frame.addEventListener('mouseleave', onLeave)
-      cleanupCursor = () => {
-        frame.removeEventListener('mousemove', onMove)
-        frame.removeEventListener('mouseenter', onEnter)
-        frame.removeEventListener('mouseleave', onLeave)
-        gsap.set(frame, { rotation: 0, x: 0, y: 0, scale: 1 })
-      }
-    } else {
-      const float = gsap.to(frame, {
-        y: -6,
-        duration: 2.8,
-        yoyo: true,
-        repeat: -1,
-        ease: 'sine.inOut',
-      })
-      cleanupCursor = () => {
-        float.kill()
-        gsap.set(frame, { y: 0 })
-      }
+    const swingEl = swingRef.current
+    if (!swingEl) return undefined
+    if (!motionOn) {
+      swingEl.style.transform = 'perspective(900px) rotateZ(0deg) rotateY(0deg)'
+      return undefined
     }
 
-    const scrub = gsap.to(media, {
-      rotation: -6,
-      scale: 0.94,
-      y: 28,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.hero',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true,
-      },
-    })
+    let rafId = 0
+    let running = false
+    let lastTime = performance.now()
+    // Pendulum angle + subtle perspective twist, degrees and deg/s.
+    let angle = 0
+    let angVel = 0
+    let twist = 0
+    let twistVel = 0
+    let dragging = false
+    let pointerId = null
+    let startX = 0
+    let startY = 0
+    let startAngle = 0
+    let startTwist = 0
+    let lastX = 0
+    let lastMoveTime = 0
+
+    const applyTransform = () => {
+      swingEl.style.transform = `perspective(900px) rotateZ(${angle.toFixed(2)}deg) rotateY(${twist.toFixed(2)}deg)`
+    }
+
+    const step = (now) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.033)
+      lastTime = now
+      if (!dragging) {
+        // Underdamped pendulum spring back to front-facing.
+        angVel += (-68 * angle - 5.4 * angVel) * dt
+        angle += angVel * dt
+        twistVel += (-85 * twist - 7.5 * twistVel) * dt
+        twist += twistVel * dt
+        if (
+          Math.abs(angle) < 0.02 &&
+          Math.abs(angVel) < 0.05 &&
+          Math.abs(twist) < 0.02 &&
+          Math.abs(twistVel) < 0.05
+        ) {
+          angle = 0
+          angVel = 0
+          twist = 0
+          twistVel = 0
+          applyTransform()
+          running = false
+          return // settled: stop the loop until the next grab
+        }
+      }
+      applyTransform()
+      rafId = requestAnimationFrame(step)
+    }
+
+    const startLoop = () => {
+      if (running) return
+      running = true
+      lastTime = performance.now()
+      rafId = requestAnimationFrame(step)
+    }
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      dragging = true
+      pointerId = e.pointerId
+      startX = e.clientX
+      startY = e.clientY
+      startAngle = angle
+      startTwist = twist
+      lastX = e.clientX
+      lastMoveTime = performance.now()
+      angVel = 0
+      twistVel = 0
+      try {
+        swingEl.setPointerCapture(pointerId)
+      } catch {
+        // pointer capture unavailable — drag still works without it
+      }
+      startLoop()
+    }
+
+    const onPointerMove = (e) => {
+      if (!dragging || e.pointerId !== pointerId) return
+      const now = performance.now()
+      const dx = e.clientX - startX
+      const dy = e.clientY - startY
+      const stepDx = e.clientX - lastX
+      const stepDt = Math.max((now - lastMoveTime) / 1000, 0.008)
+      angle = Math.max(-28, Math.min(28, startAngle + dx * 0.16 + dy * 0.03))
+      twist = Math.max(-22, Math.min(22, startTwist + dx * 0.14))
+      // Release impulse from horizontal flick speed.
+      const flick = Math.max(-160, Math.min(160, (stepDx / stepDt) * 0.09))
+      angVel = flick
+      twistVel = Math.max(-140, Math.min(140, flick * 0.8))
+      lastX = e.clientX
+      lastMoveTime = now
+    }
+
+    const release = (e) => {
+      if (!dragging) return
+      if (e && pointerId !== null && e.pointerId !== pointerId) return
+      dragging = false
+      try {
+        if (pointerId !== null && swingEl.hasPointerCapture(pointerId)) {
+          swingEl.releasePointerCapture(pointerId)
+        }
+      } catch {
+        // ignore release errors
+      }
+      pointerId = null
+      startLoop()
+    }
+
+    swingEl.addEventListener('pointerdown', onPointerDown)
+    swingEl.addEventListener('pointermove', onPointerMove)
+    swingEl.addEventListener('pointerup', release)
+    swingEl.addEventListener('pointercancel', release)
 
     return () => {
-      if (cleanupCursor) cleanupCursor()
-      if (scrub.scrollTrigger) scrub.scrollTrigger.kill()
-      scrub.kill()
-      gsap.set(media, { rotation: 0, scale: 1, y: 0 })
-      gsap.set(frame, { rotation: 0, x: 0, y: 0, scale: 1 })
+      cancelAnimationFrame(rafId)
+      swingEl.removeEventListener('pointerdown', onPointerDown)
+      swingEl.removeEventListener('pointermove', onPointerMove)
+      swingEl.removeEventListener('pointerup', release)
+      swingEl.removeEventListener('pointercancel', release)
+      swingEl.style.transform = 'perspective(900px) rotateZ(0deg) rotateY(0deg)'
     }
   }, [motionOn])
 
-  const handleTap = () => {
-    if (!motionOn) return
-    if (window.matchMedia('(pointer: fine)').matches) return
-    setTapped(true)
-    gsap.fromTo(
-      frameRef.current,
-      { rotation: -4, scale: 1.02 },
-      {
-        rotation: 0,
-        scale: 1,
-        duration: 0.6,
-        ease: 'power2.out',
-        onComplete: () => setTapped(false),
-      }
-    )
-  }
-
   return (
-    <figure className="hero-figure">
-      <div ref={mediaRef} className="hero__media">
-        <div
-          ref={frameRef}
-          className={`pfp-frame${tapped ? ' is-tapped' : ''}`}
-          data-cursor="VIEW"
-          onClick={handleTap}
-          role="img"
-          aria-label="Illustrated comic portrait of Kumar Akash"
-        >
-          <img
-            src={PFP_IMG}
-            alt="Kumar Akash illustrated portrait"
-            className="pfp-frame__img"
-            loading="eager"
-            decoding="async"
-          />
+    <figure className="hero-figure id-card-figure" aria-label="Kumar Akash ID badge">
+      <div
+        ref={swingRef}
+        className="id-card-swing"
+        data-cursor={motionOn ? 'DRAG' : undefined}
+      >
+        <div className="id-card-strap" aria-hidden="true">
+          <span className="id-card-strap__text">{STRAP_TEXT.repeat(6)}</span>
+        </div>
+        <div className="id-card-clip" aria-hidden="true">
+          <span className="id-card-clip__jaw" />
+          <span className="id-card-clip__pin" />
+        </div>
+        <div className="id-card-body">
+          <div className="id-card-photo-wrap">
+            <img
+              src={PFP_IMG}
+              alt="Kumar Akash illustrated portrait"
+              className="id-card-photo"
+              draggable={false}
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+          <div className="id-card-meta">
+            <span className="id-card-meta__tag">Pass · 2026–27</span>
+            <div className="id-card-meta__name">Kumar Akash</div>
+            <div className="id-card-meta__role">BTech CSE · Open Source</div>
+          </div>
         </div>
       </div>
     </figure>
@@ -688,6 +757,16 @@ export default function App() {
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
   })
+  // Loader: first visit in the session, motion on, no reduced-motion.
+  // Decided once at mount so the overlay is the first thing painted.
+  const [showLoader, setShowLoader] = useState(() => {
+    if (reducedMotion || !motionOn) return false
+    try {
+      return sessionStorage.getItem('portfolio-visited') !== '1'
+    } catch {
+      return true
+    }
+  })
   const [blueprintOn, setBlueprintOn] = useState(() => {
     try {
       return localStorage.getItem('portfolio-blueprint') === 'on'
@@ -708,6 +787,14 @@ export default function App() {
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
   const progressRef = useRef(null)
+  const introTlRef = useRef(null)
+
+  // The hero intro timeline is built paused (see below) and played as
+  // the loader starts sliding up, so the reveal and the entrance overlap.
+  const handleLoaderExitStart = useCallback(() => {
+    introTlRef.current?.play()
+  }, [])
+  const handleLoaderDone = useCallback(() => setShowLoader(false), [])
 
   // Preload the portrait so the hero paints with it
   useEffect(() => {
@@ -879,9 +966,12 @@ export default function App() {
     }
   }, [motionOn])
 
-  // Hero intro: first visit gets a short staggered entrance; return
-  // visits (sessionStorage flag set) render immediately, no replay.
-  // Skipped entirely while motion is off.
+  // Hero intro: first visit gets a short staggered entrance, played as
+  // the loader slides up; return visits (sessionStorage flag set) render
+  // immediately, no replay. Skipped entirely while motion is off.
+  // The timeline is built paused with immediateRender so the hero sits
+  // in its from-state behind the loader — no flash of the final layout
+  // when the loader lifts.
   useGSAP(
     () => {
       if (reducedMotion || !motionOn) return undefined
@@ -897,19 +987,23 @@ export default function App() {
       } catch {
         // storage unavailable — intro just replays next visit
       }
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      tl.from('.hero-masthead', { y: 16, opacity: 0, duration: 0.4 })
-        .from('.hero-title', { y: 24, opacity: 0, duration: 0.45 }, '-=0.25')
+      const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+      tl.from('.hero-masthead', { y: 16, opacity: 0, duration: 0.4, immediateRender: true })
+        .from('.hero-title', { y: 24, opacity: 0, duration: 0.45, immediateRender: true }, '-=0.25')
         .from(
-          '.hero-greeting, .hero-sub, .hero-actions',
-          { y: 16, opacity: 0, duration: 0.4, stagger: 0.08 },
+          '.hero-sub, .hero-actions',
+          { y: 16, opacity: 0, duration: 0.4, stagger: 0.08, immediateRender: true },
           '-=0.25'
         )
         .from(
           '.hero-figure',
-          { y: 32, opacity: 0, duration: 0.5 },
+          { y: 32, opacity: 0, duration: 0.5, immediateRender: true },
           '-=0.3'
         )
+      introTlRef.current = tl
+      return () => {
+        if (introTlRef.current === tl) introTlRef.current = null
+      }
     },
     { scope: rootRef, dependencies: [reducedMotion, motionOn] }
   )
@@ -928,6 +1022,9 @@ export default function App() {
 
   return (
     <div className="page" ref={rootRef}>
+      {showLoader && (
+        <Loader onExitStart={handleLoaderExitStart} onDone={handleLoaderDone} />
+      )}
       <CustomCursor enabled={motionOn && finePointer} />
       <div className="scroll-progress" aria-hidden="true">
         <div ref={progressRef} className="scroll-progress-fill" />
@@ -975,7 +1072,6 @@ export default function App() {
           </div>
           <div className="hero-body">
             <div className="hero-copy">
-              <HeroGreeting motionOn={motionOn} />
               <h1 className="hero-title">Kumar Akash</h1>
               <p className="hero-sub">
                 BTech CSE at LPU · Open-Source Contributor
@@ -989,7 +1085,7 @@ export default function App() {
                 </Magnet>
               </div>
             </div>
-            <HeroPortrait motionOn={motionOn} />
+            <HeroIdCard motionOn={motionOn} />
           </div>
         </section>
 

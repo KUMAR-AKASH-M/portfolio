@@ -214,18 +214,59 @@ html[data-motion="off"] .motion-toggle__dot {
   min-width: 0;
 }
 
-.hero-greeting {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--red-deep);
-  line-height: 1.2;
+/* Loader: full-screen ink overlay on first visit, greeting cycling in
+   the middle, then it slides up to reveal the hero. */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--ink);
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.hero-greeting__word {
-  display: inline-block;
+.loader__greeting {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+
+.loader__dot {
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.loader__caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2rem;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 246, 229, 0.55);
+}
+
+html[data-blueprint="on"] .loader {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+html[data-blueprint="on"] .loader__caption {
+  color: var(--ink-soft);
 }
 
 .hero-title {
@@ -296,44 +337,176 @@ html[data-motion="off"] .motion-toggle__dot {
 
 .hero-figure {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-end;
   min-height: 0;
   min-width: 0;
 }
 
-/* Reactive hero portrait: square frame, ink border + hard red shadow.
-   The portrait itself moves (cursor tilt / scroll scrub / touch float)
-   via GSAP; the frame just holds it. */
-.hero__media {
-  position: relative;
-  width: 100%;
-  max-width: 580px;
-  margin-left: auto;
+/* Hero ID card: hanging press-pass badge (Gemini design, Anup-style
+   concept in the poster palette). Strap + clip + card swing as one
+   rigid pendulum around the strap top; drag to swing it. */
+.id-card-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: stretch;
 }
 
-.pfp-frame {
-  position: relative;
+.id-card-swing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: min(68svh, 580px);
-  border: 2px solid var(--ink);
-  border-radius: 20px;
-  box-shadow: 8px 8px 0 var(--red);
-  overflow: hidden;
-  background: var(--cream);
-  cursor: pointer;
+  max-width: 340px;
+  margin-inline: auto;
+  transform-origin: 50% 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
   will-change: transform;
 }
 
-.pfp-frame__img {
+.id-card-swing:active {
+  cursor: grabbing;
+}
+
+/* Ink lanyard strap with red edge stripes and repeated printed text.
+   HTML instead of SVG textPath so the micro-type stays crisp at any
+   strap height. */
+.id-card-strap {
+  width: 36px;
+  height: clamp(78px, 14svh, 136px);
+  background: var(--ink);
+  border-inline: 2px solid var(--red);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  margin-bottom: -4px;
+  pointer-events: none;
+}
+
+.id-card-strap__text {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cream);
+  line-height: 1;
+}
+
+/* Flat foldback clip at top-center, red hinge pin. */
+.id-card-clip {
+  position: relative;
+  z-index: 2;
+  width: 54px;
+  height: 22px;
+  background: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: -4px;
+  pointer-events: none;
+}
+
+.id-card-clip__jaw {
+  width: 28px;
+  height: 6px;
+  background: var(--cream);
+  border-radius: 2px;
+}
+
+.id-card-clip__pin {
+  position: absolute;
+  bottom: -4px;
+  width: 10px;
+  height: 8px;
+  background: var(--red);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+
+/* Card shell: portrait edge-to-edge over a red name/role band. */
+.id-card-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 3 / 4.05;
+  max-height: 62svh;
+  display: grid;
+  grid-template-rows: 74fr 26fr;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+}
+
+.id-card-photo-wrap {
+  min-height: 0;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.id-card-photo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center top;
+  -webkit-user-drag: none;
+}
+
+.id-card-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.65rem 0.9rem 0.75rem;
+  background: var(--red);
+  border-top: 2px solid var(--ink);
+  color: var(--cream);
+  min-height: 0;
+}
+
+.id-card-meta__tag {
+  align-self: flex-start;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--cream);
+  padding: 0.12rem 0.4rem;
+  border-radius: 2px;
+  margin-bottom: 0.3rem;
+}
+
+.id-card-meta__name {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+
+.id-card-meta__role {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 246, 229, 0.88);
+}
+
+html[data-motion="off"] .id-card-swing {
+  cursor: default;
+  touch-action: auto;
 }
 
 @media (max-width: 960px) {
@@ -352,13 +525,12 @@ html[data-motion="off"] .motion-toggle__dot {
     font-size: clamp(2.75rem, 12vw, 4.75rem);
   }
 
-  .hero__media {
-    max-width: 420px;
-    margin-inline: auto;
+  .id-card-swing {
+    max-width: 300px;
   }
 
-  .pfp-frame {
-    max-height: 42svh;
+  .id-card-strap {
+    height: clamp(64px, 11svh, 110px);
   }
 }
 
@@ -431,17 +603,36 @@ html[data-motion="off"] .motion-toggle__dot {
     box-shadow: 2px 2px 0 var(--red);
   }
 
-  .hero-figure {
-    align-items: center;
+  .id-card-swing {
+    max-width: 248px;
   }
 
-  .hero__media {
-    max-width: min(82vw, 300px);
+  .id-card-strap {
+    width: 32px;
+    height: clamp(54px, 9svh, 82px);
   }
 
-  .pfp-frame {
-    max-height: 30svh;
-    margin-inline: auto;
+  .id-card-clip {
+    width: 48px;
+    height: 20px;
+    box-shadow: 2px 2px 0 var(--red);
+  }
+
+  .id-card-body {
+    max-height: 44svh;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .id-card-meta {
+    padding: 0.5rem 0.7rem 0.6rem;
+  }
+
+  .id-card-meta__name {
+    font-size: 0.95rem;
+  }
+
+  .id-card-meta__role {
+    font-size: 0.65rem;
   }
 }
 
@@ -474,13 +665,6 @@ html[data-motion="off"] .motion-toggle__dot {
     width: 100%;
   }
 
-  .hero__media {
-    max-width: min(80vw, 320px);
-  }
-
-  .pfp-frame {
-    max-height: 30svh;
-  }
 }
 
 @media (max-width: 380px) {
@@ -496,9 +680,6 @@ html[data-motion="off"] .motion-toggle__dot {
     grid-template-columns: 1fr;
   }
 
-  .pfp-frame {
-    max-height: 26svh;
-  }
 }
 
 /* ---------- Sections ---------- */
@@ -1102,9 +1283,6 @@ html[data-motion="off"] .motion-toggle__dot {
     padding: 1.5rem;
   }
 
-  .pfp-frame {
-    box-shadow: 5px 5px 0 var(--red);
-  }
 }
 
 /* ---------- Custom cursor ---------- */
@@ -1348,8 +1526,30 @@ html[data-blueprint="on"] .featured-visual svg {
 html[data-blueprint="on"] .featured-card,
 html[data-blueprint="on"] .oss-card,
 html[data-blueprint="on"] .training-item,
-html[data-blueprint="on"] .pfp-frame {
+html[data-blueprint="on"] .id-card-body {
   background: transparent;
+}
+
+html[data-blueprint="on"] .id-card-strap,
+html[data-blueprint="on"] .id-card-clip {
+  background: transparent;
+}
+
+html[data-blueprint="on"] .id-card-strap__text {
+  color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .id-card-meta {
+  background: transparent;
+  color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .id-card-meta__name {
+  color: var(--red-deep);
+}
+
+html[data-blueprint="on"] .id-card-meta__role {
+  color: var(--ink-soft);
 }
 
 html[data-blueprint="on"] .timeline-period {
