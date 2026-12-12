@@ -1637,9 +1637,10 @@ html[data-motion="off"] .id-card-swing {
 
 }
 
-/* ---------- Sticker cursor ---------- */
+/* ---------- Red dot + ring cursor ---------- */
 
-.sticker-cursor {
+.cursor-dot,
+.cursor-ring {
   position: fixed;
   top: 0;
   left: 0;
@@ -1650,53 +1651,68 @@ html[data-motion="off"] .id-card-swing {
   will-change: transform;
 }
 
-.sticker-cursor.cursor-on {
+.cursor-dot.cursor-on,
+.cursor-ring.cursor-on {
   opacity: 1;
 }
 
-.cursor-icon {
-  position: absolute;
-  width: 50px;
-  height: 50px;
-  display: none;
-  filter: drop-shadow(2px 3px 0 rgba(26, 26, 26, 0.18));
-}
-
-/* Hotspot sits at the arrow tip / fingertip */
-.cursor-icon-arrow { left: -7px; top: -3px; }
-.cursor-icon-hand { left: -24px; top: -4px; }
-.cursor-icon-open { left: -24px; top: -6px; }
-.cursor-icon-fist { left: -24px; top: -16px; }
-
-.sticker-cursor[data-state="arrow"] .cursor-icon-arrow,
-.sticker-cursor[data-state="hand"] .cursor-icon-hand,
-.sticker-cursor[data-state="open"] .cursor-icon-open,
-.sticker-cursor[data-state="fist"] .cursor-icon-fist {
-  display: block;
-}
-
-.cursor-pill {
-  position: absolute;
-  top: 56px;
-  left: 0;
-  transform: translateX(-50%) scale(0.8);
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
   background: var(--red);
-  color: var(--cream);
+}
+
+.cursor-dot.cursor-dot-hide {
+  opacity: 0;
+}
+
+.cursor-ring {
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 150ms ease, width 200ms ease, height 200ms ease,
+    margin 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.cursor-ring.cursor-grow {
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-color: var(--red);
+}
+
+.cursor-ring.cursor-disc {
+  width: 78px;
+  height: 78px;
+  margin: -39px 0 0 -39px;
+  background: var(--red);
   border: 2px solid var(--ink);
-  border-radius: 999px;
   box-shadow: 3px 3px 0 var(--ink);
-  padding: 0.22rem 0.75rem;
+}
+
+.cursor-ring.cursor-press {
+  scale: 0.85;
+}
+
+.cursor-ring-label {
+  color: var(--cream);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.12em;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 140ms ease, transform 140ms ease;
+  transition: opacity 140ms ease;
 }
 
-.cursor-pill.cursor-pill-on {
+.cursor-ring.cursor-disc .cursor-ring-label {
   opacity: 1;
-  transform: translateX(-50%) scale(1);
 }
 
 @media (pointer: fine) {
@@ -1707,7 +1723,8 @@ html[data-motion="off"] .id-card-swing {
 }
 
 @media (pointer: coarse) {
-  .sticker-cursor {
+  .cursor-dot,
+  .cursor-ring {
     display: none;
   }
 }

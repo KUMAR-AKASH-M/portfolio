@@ -86,98 +86,60 @@ function SectionHeading({ index, statement }) {
   )
 }
 
-// Sticker cursor, Mat Voyce-style, in Kumar's palette: a chunky
-// cartoon arrow with a cream face, ink outline and red 3D extrusion
-// (the same hard offset as the site's shadows). The icon swaps per
-// zone: pointing hand over links, open hand over drag zones (fist
-// while pressing), and a red label pill under the icon wherever a
-// data-cursor label is set. Follows instantly, no lag or trail.
-const CURSOR_SHAPES = {
-  arrow: <path d="M7 3 L7 37 L15.5 29.5 L20.5 42 L26.5 39.5 L21.5 27.5 L34 27.5 Z" />,
-  hand: (
-    <>
-      <rect x="13" y="25" width="23" height="19" rx="7" />
-      <rect x="20" y="4" width="8.5" height="26" rx="4.25" />
-      <path d="M13 33 C8 31 6.5 26.5 9.5 24 C12 22.3 15 24 16 27" />
-      <path d="M28.5 27 L36 27 M28.5 33 L36 33" fill="none" />
-    </>
-  ),
-  open: (
-    <>
-      <rect x="14" y="26" width="21" height="18" rx="7" />
-      <rect x="12.5" y="12" width="6.5" height="19" rx="3.25" transform="rotate(-18 16 29)" />
-      <rect x="20" y="5" width="6.5" height="25" rx="3.25" transform="rotate(-6 23 29)" />
-      <rect x="27.5" y="6" width="6.5" height="24" rx="3.25" transform="rotate(5 31 29)" />
-      <rect x="34.5" y="11" width="6" height="19" rx="3" transform="rotate(17 37 29)" />
-      <path d="M14 36 C9 35 6.5 31 8.5 28.5 C10.3 26.3 13.5 27.5 15 30" />
-    </>
-  ),
-  fist: (
-    <>
-      <rect x="12" y="17" width="25" height="25" rx="9" />
-      <path d="M19.5 17 L19.5 27 M26 17 L26 27 M32.5 17 L32.5 27" fill="none" />
-      <path d="M12 32 C17 28.5 24 28.5 30 31.5" fill="none" />
-    </>
-  ),
-}
-
-function CursorIcon({ shape }) {
-  return (
-    <svg className={`cursor-icon cursor-icon-${shape}`} viewBox="0 0 48 48" aria-hidden="true">
-      <g transform="translate(5 5)" fill="#e23a2e" stroke="none">
-        {CURSOR_SHAPES[shape]}
-      </g>
-      <g fill="#fff6e5" stroke="#1a1a1a" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">
-        {CURSOR_SHAPES[shape]}
-      </g>
-    </svg>
-  )
-}
-
+// Red dot + ring cursor: a small red dot tracks the pointer exactly,
+// an ink ring trails behind it with a slight lag. Over links the ring
+// expands; over data-cursor zones it grows into a filled red disc
+// carrying the label (VIEW / REPO / DRAG / COPY).
 function CustomCursor({ enabled }) {
-  const wrapRef = useRef(null)
+  const dotRef = useRef(null)
+  const ringRef = useRef(null)
   const labelRef = useRef(null)
 
   useEffect(() => {
     if (!enabled) return undefined
-    const wrap = wrapRef.current
-    if (!wrap) return undefined
+    const dot = dotRef.current
+    const ring = ringRef.current
+    if (!dot || !ring) return undefined
     document.documentElement.classList.add('has-custom-cursor')
-    let state = 'arrow'
-    let pressing = false
-    const setState = (next, label) => {
-      state = next
-      wrap.dataset.state = pressing && next === 'open' ? 'fist' : next
-      if (labelRef.current) {
-        labelRef.current.textContent = label || ''
-        labelRef.current.classList.toggle('cursor-pill-on', Boolean(label) && !pressing)
-      }
+    let mx = -100
+    let my = -100
+    let rx = -100
+    let ry = -100
+    let raf = null
+    const loop = () => {
+      rx += (mx - rx) * 0.18
+      ry += (my - ry) * 0.18
+      ring.style.transform = `translate(${rx}px, ${ry}px)`
+      raf = requestAnimationFrame(loop)
     }
     const move = (e) => {
-      wrap.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`
-      wrap.classList.add('cursor-on')
+      mx = e.clientX
+      my = e.clientY
+      dot.style.transform = `translate(${mx}px, ${my}px)`
+      dot.classList.add('cursor-on')
+      ring.classList.add('cursor-on')
+      if (!raf) {
+        rx = mx
+        ry = my
+        loop()
+      }
     }
     const over = (e) => {
       const labelled = e.target.closest('[data-cursor]')
       const interactive = e.target.closest('a, button')
-      if (labelled) {
-        const label = labelled.dataset.cursor || ''
-        setState(label === 'DRAG' ? 'open' : 'hand', label)
-      } else if (interactive) {
-        setState('hand', '')
-      } else {
-        setState('arrow', '')
+      ring.classList.toggle('cursor-disc', Boolean(labelled))
+      ring.classList.toggle('cursor-grow', !labelled && Boolean(interactive))
+      dot.classList.toggle('cursor-dot-hide', Boolean(labelled))
+      if (labelRef.current) {
+        labelRef.current.textContent = labelled ? labelled.dataset.cursor || '' : ''
       }
     }
-    const down = () => {
-      pressing = true
-      if (state === 'open') setState('open', 'DRAG')
+    const down = () => ring.classList.add('cursor-press')
+    const up = () => ring.classList.remove('cursor-press')
+    const hide = () => {
+      dot.classList.remove('cursor-on')
+      ring.classList.remove('cursor-on')
     }
-    const up = () => {
-      pressing = false
-      setState(state, state === 'open' ? 'DRAG' : labelRef.current?.textContent)
-    }
-    const hide = () => wrap.classList.remove('cursor-on')
 
     window.addEventListener('mousemove', move)
     document.addEventListener('mouseover', over)
@@ -191,18 +153,18 @@ function CustomCursor({ enabled }) {
       window.removeEventListener('pointerup', up)
       document.documentElement.removeEventListener('mouseleave', hide)
       document.documentElement.classList.remove('has-custom-cursor')
+      if (raf) cancelAnimationFrame(raf)
     }
   }, [enabled])
 
   if (!enabled) return null
   return (
-    <div ref={wrapRef} className="sticker-cursor" data-state="arrow" aria-hidden="true">
-      <CursorIcon shape="arrow" />
-      <CursorIcon shape="hand" />
-      <CursorIcon shape="open" />
-      <CursorIcon shape="fist" />
-      <span ref={labelRef} className="cursor-pill" />
-    </div>
+    <>
+      <div ref={ringRef} className="cursor-ring" aria-hidden="true">
+        <span ref={labelRef} className="cursor-ring-label" />
+      </div>
+      <div ref={dotRef} className="cursor-dot" aria-hidden="true" />
+    </>
   )
 }
 
