@@ -1452,7 +1452,11 @@ export default function App() {
                       <h3 className="panel-name">{p.name}</h3>
                       <p className="panel-desc">{p.desc}</p>
                       <div className="panel-foot">
-                        <span className="panel-tags">{p.tags.join(' · ')}</span>
+                        <span className="panel-tags">
+                          {p.tags.map((t, ti) => (
+                            <span key={t} className={`tech-chip ${ti % 2 ? 'tilt-r' : 'tilt-l'}`}>{t}</span>
+                          ))}
+                        </span>
                         <span className="panel-links">
                           {p.live && (
                             <a href={p.live} target="_blank" rel="noreferrer" data-cursor="VIEW">
@@ -1535,6 +1539,8 @@ export default function App() {
               <p className="section-kicker">
                 <span className="red-dot-small" /> Colophon · Let&apos;s Connect
               </p>
+              <div className="ghost-wrap">
+                <span className="ghost-outline" aria-hidden="true">Build with me.</span>
               {!motionOn ? (
                 <h2 className="section-title">Build with me.</h2>
               ) : (
@@ -1549,6 +1555,7 @@ export default function App() {
                   duration={0.9}
                 />
               )}
+              </div>
               <p className="colophon-pitch">
                 Open to freelance, collaborations, and full-time roles.
               </p>
@@ -1607,7 +1614,9 @@ export default function App() {
                   : 'PRESS SHIFT + B FOR BLUEPRINT MODE'}
               </p>
               <p className="colophon-status">
-                © 2026 Kumar Akash · Built with React, Vite, GSAP &amp; Lenis
+                <span>PHAGWARA, INDIA</span>
+                <span><span className="status-dot" /> OPEN TO INTERNSHIPS &amp; GSoC &apos;27</span>
+                <span>© 2026 KUMAR AKASH</span>
               </p>
             </Reveal>
           </div>

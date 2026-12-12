@@ -2344,3 +2344,113 @@ html[data-motion='off'] .title-fill {
   color: var(--cream);
   font-size: 0.82rem;
 }
+
+/* Sayeed batch: tilted chips, tape cards, ghost outline, status line */
+.panel-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tech-chip {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 180ms ease;
+}
+
+.tech-chip.tilt-l { transform: rotate(-2deg); }
+.tech-chip.tilt-r { transform: rotate(2deg); }
+.panel:hover .tech-chip { transform: rotate(0deg); }
+
+.training-item {
+  position: relative;
+}
+
+.tape {
+  position: absolute;
+  top: -12px;
+  left: 2.5rem;
+  width: 96px;
+  height: 24px;
+  background: rgba(232, 213, 163, 0.75);
+  border-left: 2px dashed rgba(26, 26, 26, 0.25);
+  border-right: 2px dashed rgba(26, 26, 26, 0.25);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+
+.status-chip {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  padding: 0.15rem 0.55rem;
+  background: var(--red);
+  color: var(--cream);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  transform: rotate(2deg);
+}
+
+.ghost-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.ghost-outline {
+  position: absolute;
+  left: 4px;
+  top: calc(0.75rem + 4px);
+  white-space: nowrap;
+  font-size: clamp(2.8rem, 8vw, 5rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-weight: 900;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--red);
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.ghost-wrap .section-title {
+  position: relative;
+}
+
+.colophon-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.5rem;
+  justify-content: center;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3ddc68;
+  margin-right: 0.35rem;
+  animation: status-pulse 2s ease-in-out infinite;
+}
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+html[data-motion='off'] .status-dot {
+  animation: none;
+}
