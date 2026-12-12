@@ -1068,20 +1068,21 @@ html[data-motion="off"] .id-card-swing {
   gap: 3px;
   margin-left: auto;
   padding-top: 1rem;
-  perspective: 900px;
+  perspective: 1100px;
 }
 
 .book {
+  --t: 46px;
+  --d: 172px;
   position: relative;
   flex: none;
-  width: 46px;
+  width: var(--t);
   height: 196px;
   text-decoration: none;
-  transform-style: preserve-3d;
 }
 
 .book-narrow {
-  width: 32px;
+  --t: 32px;
   height: 178px;
 }
 
@@ -1089,22 +1090,55 @@ html[data-motion="off"] .id-card-swing {
   transform: rotate(11deg);
   transform-origin: bottom left;
   margin-left: 0.9rem;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.book-spine {
+.book-lean:hover, .book-lean.book-out {
+  transform: rotate(0deg);
+}
+
+.book3d {
   position: absolute;
   inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book:hover, .book-out {
+  z-index: 5;
+}
+
+.book:hover .book3d, .book-out .book3d {
+  transform: translateX(16px) translateZ(120px) rotateY(-70deg) translateY(10px);
+}
+
+.book-flip:hover .book3d, .book-flip.book-out .book3d {
+  transform: translateX(-152px) translateZ(120px) rotateY(70deg) translateY(10px);
+}
+
+.book-spine, .book-cover, .book-pages, .book-back {
+  position: absolute;
+  top: 0;
+  height: 100%;
   border: 1.5px solid var(--ink);
+  backface-visibility: hidden;
+}
+
+.book-0 .book-spine, .book-0 .book-cover, .book-0 .book-back { background: var(--cream); color: var(--ink); }
+.book-1 .book-spine, .book-1 .book-cover, .book-1 .book-back { background: var(--red); color: var(--cream); }
+.book-2 .book-spine, .book-2 .book-cover, .book-2 .book-back { background: var(--ink); color: var(--cream); }
+
+.book-spine {
+  left: 0;
+  width: 100%;
+  transform: translateZ(calc(var(--d) / 2));
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0.6rem 0.2rem 0.45rem;
   overflow: hidden;
+  box-shadow: inset -6px 0 8px rgba(26, 26, 26, 0.18);
 }
-
-.book-0 .book-spine, .book-0 .book-cover { background: var(--cream); color: var(--ink); }
-.book-1 .book-spine, .book-1 .book-cover { background: var(--red); color: var(--cream); }
-.book-2 .book-spine, .book-2 .book-cover { background: var(--ink); color: var(--cream); }
 
 .book-spine-title {
   writing-mode: vertical-rl;
@@ -1125,30 +1159,41 @@ html[data-motion="off"] .id-card-swing {
 }
 
 .book-cover {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 188px;
-  height: 100%;
-  border: 1.5px solid var(--ink);
-  box-shadow: 5px 5px 0 rgba(26, 26, 26, 0.25);
+  left: 50%;
+  width: var(--d);
+  margin-left: calc(var(--d) / -2);
+  transform: rotateY(90deg) translateZ(calc(var(--t) / 2));
   padding: 0.9rem;
   display: flex;
   flex-direction: column;
-  transform-origin: left center;
-  transform: rotateY(82deg);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  box-shadow: inset 10px 0 14px rgba(26, 26, 26, 0.22);
 }
 
-.book:hover, .book-out {
-  z-index: 5;
+.book-flip .book-cover {
+  transform: rotateY(-90deg) translateZ(calc(var(--t) / 2));
+  box-shadow: inset -10px 0 14px rgba(26, 26, 26, 0.22);
 }
 
-.book:hover .book-cover, .book-out .book-cover {
-  transform: rotateY(0deg) translateY(8px);
-  opacity: 1;
+.book-pages {
+  left: 50%;
+  width: var(--d);
+  margin-left: calc(var(--d) / -2);
+  transform: rotateY(-90deg) translateZ(calc(var(--t) / 2));
+  background: repeating-linear-gradient(
+    to right,
+    #f3ead2 0 2px,
+    #d9cba6 2px 3px
+  );
+}
+
+.book-flip .book-pages {
+  transform: rotateY(90deg) translateZ(calc(var(--t) / 2));
+}
+
+.book-back {
+  left: 0;
+  width: 100%;
+  transform: translateZ(calc(var(--d) / -2)) rotateY(180deg);
 }
 
 .book-cover-code {
@@ -1197,9 +1242,8 @@ html[data-motion="off"] .id-card-swing {
     overflow-x: auto;
     padding-bottom: 0.5rem;
   }
-  .book { width: 38px; height: 168px; }
-  .book-narrow { width: 28px; height: 154px; }
-  .book-cover { width: 160px; }
+  .book { --t: 38px; --d: 148px; height: 168px; }
+  .book-narrow { --t: 28px; height: 154px; }
 }
 
 .shelf-rows {

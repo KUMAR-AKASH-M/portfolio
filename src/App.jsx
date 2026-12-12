@@ -899,19 +899,23 @@ function ShelfProjects() {
               aria-label={`${p.name} — open`}
               className={`book book-${i % 3}${i % 2 ? ' book-narrow' : ''}${
                 i === books.length - 1 ? ' book-lean' : ''
-              }${hovered === i ? ' book-out' : ''}`}
+              }${i >= books.length - 3 ? ' book-flip' : ''}${hovered === i ? ' book-out' : ''}`}
               onMouseEnter={() => setHovered(i)}
               onMouseLeave={() => setHovered(-1)}
             >
-              <span className="book-spine">
-                <span className="book-spine-title">{p.name}</span>
-                <span className="book-spine-code">{p.code}</span>
-              </span>
-              <span className="book-cover" aria-hidden="true">
-                <span className="book-cover-code">{p.code}</span>
-                <span className="book-cover-title">{p.name}</span>
-                <span className="book-cover-sub">{p.sub}</span>
-                <span className="book-cover-badge">{p.badge}</span>
+              <span className="book3d">
+                <span className="book-spine">
+                  <span className="book-spine-title">{p.name}</span>
+                  <span className="book-spine-code">{p.code}</span>
+                </span>
+                <span className="book-cover" aria-hidden="true">
+                  <span className="book-cover-code">{p.code}</span>
+                  <span className="book-cover-title">{p.name}</span>
+                  <span className="book-cover-sub">{p.sub}</span>
+                  <span className="book-cover-badge">{p.badge}</span>
+                </span>
+                <span className="book-pages" aria-hidden="true" />
+                <span className="book-back" aria-hidden="true" />
               </span>
             </a>
           ))}
