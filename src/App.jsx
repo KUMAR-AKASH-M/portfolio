@@ -865,22 +865,55 @@ const TRAINING = [
 
 function ShelfProjects() {
   const [hovered, setHovered] = useState(-1)
-  const spines = [...PANEL_PROJECTS, ...SHELF_PROJECTS]
+  const books = [
+    ...PANEL_PROJECTS.map((p, i) => ({
+      ...p,
+      code: String(i + 1).padStart(2, '0'),
+      sub: p.tags.join(' · '),
+      badge: p.live ? 'Live' : p.role,
+      href: p.live || p.repo,
+    })),
+    ...SHELF_PROJECTS.map((p, i) => ({
+      ...p,
+      code: `A${i + 1}`,
+      sub: p.tag,
+      badge: p.live ? 'Live' : 'GitHub',
+      href: p.live || p.repo,
+    })),
+  ]
   return (
     <div className="shelf">
       <div className="shelf-head">
-        <h3 className="shelf-title">Also on the shelf.</h3>
-        <p className="shelf-hint">Every project as a volume. Pull one out.</p>
-        <div className="shelf-spines" aria-hidden="true">
-          {spines.map((p, i) => (
-            <span
+        <div>
+          <h3 className="shelf-title">Also on the shelf.</h3>
+          <p className="shelf-hint">Every project as a volume. Pull one out.</p>
+        </div>
+        <div className="shelf-spines">
+          {books.map((p, i) => (
+            <a
               key={p.name}
-              className={`spine spine-${i % 3}${i === spines.length - 1 ? ' spine-lean' : ''}${
-                hovered === i - PANEL_PROJECTS.length ? ' spine-out' : ''
-              }`}
+              href={p.href}
+              target="_blank"
+              rel="noreferrer"
+              data-cursor="OPEN"
+              aria-label={`${p.name} — open`}
+              className={`book book-${i % 3}${i % 2 ? ' book-narrow' : ''}${
+                i === books.length - 1 ? ' book-lean' : ''
+              }${hovered === i ? ' book-out' : ''}`}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(-1)}
             >
-              {p.name}
-            </span>
+              <span className="book-spine">
+                <span className="book-spine-title">{p.name}</span>
+                <span className="book-spine-code">{p.code}</span>
+              </span>
+              <span className="book-cover" aria-hidden="true">
+                <span className="book-cover-code">{p.code}</span>
+                <span className="book-cover-title">{p.name}</span>
+                <span className="book-cover-sub">{p.sub}</span>
+                <span className="book-cover-badge">{p.badge}</span>
+              </span>
+            </a>
           ))}
         </div>
       </div>
@@ -889,7 +922,7 @@ function ShelfProjects() {
           <li
             key={p.name}
             className="shelf-row"
-            onMouseEnter={() => setHovered(i)}
+            onMouseEnter={() => setHovered(PANEL_PROJECTS.length + i)}
             onMouseLeave={() => setHovered(-1)}
           >
             <span className="shelf-code">A{i + 1}</span>
