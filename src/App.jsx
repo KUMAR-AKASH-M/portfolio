@@ -81,7 +81,10 @@ function SectionHeading({ index, statement }) {
       <p className="section-kicker">
         <span className="red-dot-small" /> {index}
       </p>
-      <h2 className="section-title">{statement}</h2>
+      <h2 className="section-title">
+        <span className="title-dim">{statement}</span>
+        <span className="title-fill" aria-hidden="true">{statement}</span>
+      </h2>
     </Reveal>
   )
 }
@@ -1145,6 +1148,24 @@ export default function App() {
         }
       )
 
+      // Section heading fill wipe (Minh Pham style)
+      gsap.utils.toArray('.title-fill').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { clipPath: 'inset(0 100% 0 0)' },
+          {
+            clipPath: 'inset(0 0% 0 0)',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 92%',
+              end: 'top 45%',
+              scrub: true,
+            },
+          }
+        )
+      })
+
       return () => {
         lenis.destroy()
         lenisRef.current = null
@@ -1526,7 +1547,7 @@ export default function App() {
               <p className="colophon-pitch">
                 Open to freelance, collaborations, and full-time roles.
               </p>
-              <p className="colophon-email">{EMAIL}</p>
+              <p className="colophon-email">{EMAIL} <span className="honest-note">— 100% chance I read it</span></p>
               <div className="colophon-actions">
                 <button
                   type="button"
@@ -1547,7 +1568,8 @@ export default function App() {
               <div className="contact-links">
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer" data-cursor="VIEW">
-                    GitHub
+                    <span className="swap-label">GitHub</span>
+                    <span className="swap-honest">3 merged PRs</span>
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
@@ -1557,17 +1579,20 @@ export default function App() {
                     rel="noreferrer"
                     data-cursor="VIEW"
                   >
-                    LinkedIn
+                    <span className="swap-label">LinkedIn</span>
+                    <span className="swap-honest">Rarely updated</span>
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer" data-cursor="VIEW">
-                    X
+                    <span className="swap-label">X</span>
+                    <span className="swap-honest">Building in public</span>
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
                   <a href={`${import.meta.env.BASE_URL}resume.pdf`} target="_blank" rel="noreferrer" data-cursor="VIEW">
-                    Resume
+                    <span className="swap-label">Resume</span>
+                    <span className="swap-honest">One page, promise</span>
                   </a>
                 </Magnet>
               </div>

@@ -2268,3 +2268,60 @@ html[data-motion='off'] .lens-honest {
   transform: none;
   color: #ffb3ab;
 }
+
+/* Heading fill wipe */
+.section-title {
+  position: relative;
+}
+
+.title-dim {
+  opacity: 0.16;
+}
+
+.title-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  clip-path: inset(0 100% 0 0);
+}
+
+html[data-motion='off'] .title-dim {
+  opacity: 0;
+}
+
+html[data-motion='off'] .title-fill {
+  clip-path: none;
+}
+
+/* Footer honest layer */
+.honest-note {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: #ffb3ab;
+}
+
+.contact-links a {
+  position: relative;
+  display: inline-block;
+}
+
+.swap-honest {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--red);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.contact-links a:hover .swap-label {
+  opacity: 0;
+}
+
+.contact-links a:hover .swap-honest {
+  opacity: 1;
+  transform: none;
+}
