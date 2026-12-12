@@ -1113,7 +1113,7 @@ html[data-motion="off"] .id-card-swing {
 }
 
 .book-flip:hover .book3d, .book-flip.book-out .book3d {
-  transform: translateX(-152px) translateZ(120px) rotateY(70deg) translateY(10px);
+  transform: translateX(-150px) translateZ(120px) rotateY(-70deg) translateY(10px);
 }
 
 .book-spine, .book-cover, .book-pages, .book-back {
@@ -1148,6 +1148,12 @@ html[data-motion="off"] .id-card-swing {
   text-transform: uppercase;
   max-height: calc(100% - 2.2rem);
   overflow: hidden;
+  white-space: nowrap;
+}
+
+.book-spine-title-long {
+  font-size: 0.52rem;
+  letter-spacing: 0.04em;
 }
 
 .book-spine-code {
@@ -1169,10 +1175,7 @@ html[data-motion="off"] .id-card-swing {
   box-shadow: inset 10px 0 14px rgba(26, 26, 26, 0.22);
 }
 
-.book-flip .book-cover {
-  transform: rotateY(-90deg) translateZ(calc(var(--t) / 2));
-  box-shadow: inset -10px 0 14px rgba(26, 26, 26, 0.22);
-}
+
 
 .book-pages {
   left: 50%;
@@ -1186,9 +1189,7 @@ html[data-motion="off"] .id-card-swing {
   );
 }
 
-.book-flip .book-pages {
-  transform: rotateY(90deg) translateZ(calc(var(--t) / 2));
-}
+
 
 .book-back {
   left: 0;
@@ -1210,6 +1211,10 @@ html[data-motion="off"] .id-card-swing {
   line-height: 1.02;
   text-transform: uppercase;
   letter-spacing: -0.01em;
+}
+
+.book-cover-title-long {
+  font-size: 1.08rem;
 }
 
 .book-cover-sub {
