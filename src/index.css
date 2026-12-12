@@ -2223,12 +2223,10 @@ html[data-blueprint="on"] .colophon-status {
 
 .lens-honest {
   position: absolute;
-  inset: -0.5rem -1rem;
-  padding: 0.5rem 1rem;
+  inset: 0;
   background: var(--red);
   color: var(--cream);
-  display: flex;
-  flex-direction: column;
+  display: block;
   clip-path: circle(0px at var(--lx, 50%) var(--ly, 50%));
   transition: clip-path 350ms ease;
   pointer-events: none;
@@ -2324,4 +2322,25 @@ html[data-motion='off'] .title-fill {
 .contact-links a:hover .swap-honest {
   opacity: 1;
   transform: none;
+}
+
+.lens-honest .hero-title,
+.lens-honest .hero-sub {
+  display: block;
+}
+
+.section-title {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+
+.swap-honest {
+  inset: 0;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream);
+  font-size: 0.82rem;
 }
