@@ -1298,16 +1298,30 @@ export default function App() {
                 <p className="oss-big">3 open PRs — and counting.</p>
                 <p>
                   Contributing toward GSoC 2027: small, testable fixes, reviewed
-                  and merged upstream.
+                  and merged upstream. Also co-author on a merged
+                  jupyter-builder fix (#215).
                 </p>
-                <a
-                  href="https://github.com/jupyterlab/jupyterlab/pulls?q=is%3Apr+author%3AKUMAR-AKASH-M+is%3Amerged"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-cursor="PR"
-                >
-                  See merged PRs →
-                </a>
+                <div className="oss-proof">
+                  {[20387, 20406, 20431].map((n) => (
+                    <a
+                      key={n}
+                      href={`https://github.com/jupyterlab/jupyterlab/pull/${n}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor="PR"
+                    >
+                      PR #{n} merged ↗
+                    </a>
+                  ))}
+                  <a
+                    href="https://github.com/jupyterlab/jupyterlab/pulls?q=is%3Apr+author%3AKUMAR-AKASH-M+is%3Aopen"
+                    target="_blank"
+                    rel="noreferrer"
+                    data-cursor="PR"
+                  >
+                    Open PRs ↗
+                  </a>
+                </div>
               </div>
             </Reveal>
           </div>
