@@ -759,24 +759,28 @@ const PANEL_PROJECTS = [
 const SHELF_PROJECTS = [
   {
     name: 'OnyxNotch',
+    honest: "Works on my laptop. Shipping it is another story.",
     desc: 'Mac-style notch for Windows, native C++.',
     tag: 'C++ · Win32',
     repo: 'https://github.com/KUMAR-AKASH-M/OnyxNotch',
   },
   {
     name: 'PhantomTyper',
+    honest: "Pairing took longer than building it.",
     desc: 'Phone as a Bluetooth HID keyboard and mouse, plus an accessibility auto-typer.',
     tag: 'Kotlin · Compose',
     repo: 'https://github.com/KUMAR-AKASH-M/PhantomTyper',
   },
   {
     name: 'GhostLine',
+    honest: "Hackathon prototype. Real crypto, no users yet.",
     desc: 'Secure closed-group comms prototype for defence personnel (SIH problem 25184).',
     tag: 'Expo · Crypto',
     repo: 'https://github.com/KUMAR-AKASH-M/ghostline',
   },
   {
     name: 'Timetable Planner',
+    honest: "Class project. Classmates actually used it.",
     desc: 'Course catalogue, weekly grid and clash detection with alternative sections.',
     tag: 'React · Vite',
     repo: 'https://github.com/KUMAR-AKASH-M/timetable-planner',
@@ -784,6 +788,7 @@ const SHELF_PROJECTS = [
   },
   {
     name: 'Scholarship Scam Detection',
+    honest: "Team build. Still can't spot a scam myself.",
     desc: 'Flags fraudulent scholarship schemes; team build, live on Vercel.',
     tag: 'Next.js · Team',
     repo: 'https://github.com/KUMAR-AKASH-M/ScholarshipScamDetectionPlatform',
@@ -791,6 +796,7 @@ const SHELF_PROJECTS = [
   },
   {
     name: 'many-minds',
+    honest: "M1 done. M2 is 'not yet' since November.",
     desc: 'Offline multi-model agent CLI: several small specialist models working together.',
     tag: 'Python · CLI',
     repo: 'https://github.com/KUMAR-AKASH-M/many-minds',
@@ -931,7 +937,7 @@ function ShelfProjects() {
           >
             <span className="shelf-code">A{i + 1}</span>
             <span className="shelf-name">{p.name}</span>
-            <span className="shelf-desc">{p.desc}</span>
+            <span className="shelf-desc">{p.desc}<span className="shelf-honest">{p.honest}</span></span>
             <span className="shelf-tag">{p.tag}</span>
             <span className="shelf-links">
               <a href={p.repo} target="_blank" rel="noreferrer" data-cursor="REPO">
@@ -1122,6 +1128,23 @@ export default function App() {
         },
       })
 
+      // About word-fill scrub (Minh Pham style)
+      gsap.fromTo(
+        '.about-fill .fill-word',
+        { opacity: 0.18 },
+        {
+          opacity: 1,
+          stagger: 0.06,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.about-fill',
+            start: 'top 85%',
+            end: 'top 35%',
+            scrub: true,
+          },
+        }
+      )
+
       return () => {
         lenis.destroy()
         lenisRef.current = null
@@ -1258,10 +1281,25 @@ export default function App() {
           </div>
           <div className="hero-body">
             <div className="hero-copy">
-              <h1 className="hero-title">Kumar Akash</h1>
-              <p className="hero-sub">
-                BTech CSE at LPU · Open-Source Contributor
-              </p>
+              <div
+                className="lens-zone"
+                onMouseMove={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect()
+                  e.currentTarget.style.setProperty('--lx', `${e.clientX - r.left}px`)
+                  e.currentTarget.style.setProperty('--ly', `${e.clientY - r.top}px`)
+                }}
+              >
+                <h1 className="hero-title">Kumar Akash</h1>
+                <p className="hero-sub">
+                  BTech CSE at LPU · Open-Source Contributor
+                </p>
+                <div className="lens-honest" aria-hidden="true">
+                  <span className="hero-title">Kumar Akash</span>
+                  <span className="hero-sub">
+                    BTech CSE at LPU · Still waiting on 3 PR reviews
+                  </span>
+                </div>
+              </div>
               <div className="hero-actions">
                 <Magnet magnetStrength={1.5} padding={40} maxOffset={12}>
                   <a className="hero-cta hero-cta-primary" href="#opensource" onClick={(e) => scrollToId(e, '#opensource')}>View Open Source</a>
@@ -1316,9 +1354,12 @@ export default function App() {
               </a>
               .
             </p>
-            <p className="about-text">
-              I like small, testable problems, real users, and shipping things
-              people can actually open and use.
+            <p className="about-text about-fill">
+              {'I like small, testable problems, real users, and shipping things people can actually open and use.'
+                .split(' ')
+                .map((w, i) => (
+                  <span key={i} className="fill-word">{w} </span>
+                ))}
             </p>
           </Reveal>
         </section>

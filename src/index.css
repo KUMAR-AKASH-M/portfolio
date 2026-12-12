@@ -2215,3 +2215,56 @@ html[data-blueprint="on"] .colophon-status {
 .timeline--on-red .timeline-place {
   color: rgba(255, 246, 229, 0.85);
 }
+
+/* Honest lens (Minh Pham inspired) */
+.lens-zone {
+  position: relative;
+}
+
+.lens-honest {
+  position: absolute;
+  inset: -0.5rem -1rem;
+  padding: 0.5rem 1rem;
+  background: var(--red);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  clip-path: circle(0px at var(--lx, 50%) var(--ly, 50%));
+  transition: clip-path 350ms ease;
+  pointer-events: none;
+}
+
+.lens-zone:hover .lens-honest {
+  clip-path: circle(170px at var(--lx, 50%) var(--ly, 50%));
+}
+
+.lens-honest .hero-title {
+  color: var(--cream);
+}
+
+.lens-honest .hero-sub {
+  color: var(--cream);
+}
+
+html[data-motion='off'] .lens-honest {
+  display: none;
+}
+
+/* Shelf honest subtitle */
+.shelf-honest {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--red);
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.shelf-row:hover .shelf-honest {
+  opacity: 1;
+  transform: none;
+  color: #ffb3ab;
+}
