@@ -885,8 +885,8 @@ function ShelfProjects() {
     <div className="shelf">
       <div className="shelf-head">
         <div>
-          <h3 className="shelf-title">Also on the shelf.</h3>
-          <p className="shelf-hint">Every project as a volume. Pull one out.</p>
+          <h3 className="shelf-title">The back catalogue.</h3>
+          <p className="shelf-hint">Side projects and experiments. Pull one out.</p>
         </div>
         <div className="shelf-spines">
           {books.map((p, i) => (
