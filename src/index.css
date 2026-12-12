@@ -1213,6 +1213,10 @@ html[data-motion="off"] .id-card-swing {
   letter-spacing: -0.01em;
 }
 
+.book-cover-title-mid {
+  font-size: 1.12rem;
+}
+
 .book-cover-title-long {
   font-size: 1.08rem;
 }

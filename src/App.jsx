@@ -910,7 +910,7 @@ function ShelfProjects() {
                 </span>
                 <span className="book-cover" aria-hidden="true">
                   <span className="book-cover-code">{p.code}</span>
-                  <span className={`book-cover-title${p.name.length > 14 ? ' book-cover-title-long' : ''}`}>{p.name}</span>
+                  <span className={`book-cover-title${p.name.length > 14 ? ' book-cover-title-long' : p.name.length > 10 ? ' book-cover-title-mid' : ''}`}>{p.name}</span>
                   <span className="book-cover-sub">{p.sub}</span>
                   <span className="book-cover-badge">{p.badge}</span>
                 </span>
