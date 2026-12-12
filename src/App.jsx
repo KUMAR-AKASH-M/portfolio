@@ -1572,7 +1572,7 @@ export default function App() {
               </div>
               <div className="contact-links">
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer" data-cursor="VIEW">
+                  <a href="https://github.com/kumar-akash-m" target="_blank" rel="noreferrer">
                     <span className="swap-label">GitHub</span>
                     <span className="swap-honest">3 merged</span>
                   </a>
@@ -1582,20 +1582,20 @@ export default function App() {
                     href="https://www.linkedin.com/in/kumar-akash01"
                     target="_blank"
                     rel="noreferrer"
-                    data-cursor="VIEW"
+                   
                   >
                     <span className="swap-label">LinkedIn</span>
                     <span className="swap-honest">Rarely on</span>
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer" data-cursor="VIEW">
+                  <a href="https://x.com/KumarAkash84096" target="_blank" rel="noreferrer">
                     <span className="swap-label">X</span>
                     <span className="swap-honest">In public</span>
                   </a>
                 </Magnet>
                 <Magnet magnetStrength={1.5} padding={32} maxOffset={10}>
-                  <a href={`${import.meta.env.BASE_URL}resume.pdf`} target="_blank" rel="noreferrer" data-cursor="VIEW">
+                  <a href={`${import.meta.env.BASE_URL}resume.pdf`} target="_blank" rel="noreferrer">
                     <span className="swap-label">Resume</span>
                     <span className="swap-honest">1 page, promise</span>
                   </a>
