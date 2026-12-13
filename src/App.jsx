@@ -1524,10 +1524,13 @@ export default function App() {
           <div className="training-list">
             {TRAINING.map((t, i) => (
               <Reveal key={t.title} className="training-item" delay={i * 90}>
-                <h3>{t.title}</h3>
-                <p>
-                  {t.org} · {t.detail}
-                </p>
+                <div className="training-main">
+                  <p className="training-org">{t.org}</p>
+                  <h3>{t.title}</h3>
+                  <p className="training-detail">{t.detail}</p>
+                </div>
+                <span className="training-stamp" aria-hidden="true">{['GRADE A', '2024', '2ND'][i]}</span>
+                <span className="training-stub" aria-hidden="true">{['2026', '2024', '2025'][i]}</span>
               </Reveal>
             ))}
           </div>

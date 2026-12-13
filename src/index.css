@@ -2454,3 +2454,34 @@ html[data-motion='off'] .title-fill {
 html[data-motion='off'] .status-dot {
   animation: none;
 }
+
+
+/* Training certificate wall */
+.training-stub { display: none; }
+/* 1 certificate wall */
+.training-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.training-item {
+  position: relative; border: 2px solid var(--ink); border-left: 2px solid var(--ink);
+  outline: 1px solid var(--ink); outline-offset: -8px; border-radius: 4px;
+  padding: 2rem 1.6rem 4.5rem; text-align: center; background: var(--white);
+}
+.training-item:nth-child(odd) { transform: rotate(-1.2deg); }
+.training-item:nth-child(even) { transform: rotate(1deg); }
+.training-item:hover { transform: rotate(0) translateY(-4px); box-shadow: 6px 6px 0 var(--ink); }
+.training-org { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--red-deep); }
+.training-item h3 { margin-top: 0.7rem; font-size: 1.15rem; }
+.training-detail { margin-top: 0.6rem; font-size: 0.9rem; color: var(--ink-soft); }
+.training-stamp {
+  display: grid; place-items: center; position: absolute; right: 1.1rem; bottom: 1rem;
+  width: 74px; height: 74px; border: 3px double var(--red); border-radius: 50%;
+  color: var(--red); font-weight: 900; font-size: 0.8rem; transform: rotate(-12deg);
+  text-align: center; line-height: 1.1;
+}
+.training-detail { padding: 0 3.5rem; }
+.training-list { margin-top: 1.2rem; }
+.training-detail { padding: 0 3.5rem; }
+@media (max-width: 800px) {
+  .training-list { grid-template-columns: 1fr; }
+}
+.training-item .training-org { color: var(--red-deep); }
+.training-item .training-detail { color: var(--ink-soft); }
