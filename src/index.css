@@ -2485,3 +2485,23 @@ html[data-motion='off'] .status-dot {
 }
 .training-item .training-org { color: var(--red-deep); }
 .training-item .training-detail { color: var(--ink-soft); }
+
+/* Catalogue row band hover */
+.shelf-row {
+  position: relative;
+  isolation: isolate;
+}
+.shelf-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  z-index: -1;
+  transform: scaleY(0);
+  transition: transform 260ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.shelf-row:hover { background: transparent; }
+.shelf-row:hover::before { transform: scaleY(1); }
+.shelf-row:hover .shelf-code { color: var(--cream); }
+.shelf-row:hover .shelf-honest { color: rgba(255, 246, 229, 0.85); }
+html[data-motion='off'] .shelf-row::before { transition: none; }
