@@ -674,6 +674,18 @@ const ART = {
       <line x1="22" y1="18" x2="42" y2="16" />
     </svg>
   ),
+  // GlobeWave: dotted-globe outline with a play mark and broadcast arcs
+  wave: (
+    <svg viewBox="0 0 64 64" fill="none" stroke="#fff6e5" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="28" cy="36" r="20" />
+      <ellipse cx="28" cy="36" rx="9" ry="20" />
+      <line x1="8" y1="36" x2="48" y2="36" />
+      <polygon points="24,28 24,44 38,36" fill="#fff6e5" stroke="none" />
+      <path d="M44 14 a10 10 0 0 1 6 6" />
+      <path d="M44 6 a18 18 0 0 1 14 14" />
+      <circle cx="44" cy="22" r="2.5" fill="#fff6e5" stroke="none" />
+    </svg>
+  ),
 }
 
 const TIMELINE = [
@@ -703,11 +715,21 @@ const TIMELINE = [
   },
 ]
 
-// Manga-panel projects, Divyanshu-style: alternating wide/narrow
-// rows with a slanted seam, halftone visual panel, hover inverts the
-// body to ink and fires the visual red. Secondary projects live on
-// the shelf below as book spines.
+// Manga-panel projects, Divyanshu-style: a full-width feature panel
+// on top, then alternating wide/narrow rows with a slanted seam,
+// halftone visual panel, hover inverts the body to ink and fires the
+// visual red. Secondary projects live on the shelf below as spines.
 const PANEL_PROJECTS = [
+  {
+    name: 'GlobeWave',
+    role: 'Live Data · Streaming',
+    desc: 'Spin a dotted globe and tune in: live TV, radio and 53 verified live cams across 24 countries, streaming right in the browser.',
+    tags: ['React', 'HLS', 'Canvas 2D'],
+    repo: 'https://github.com/KUMAR-AKASH-M/globewave',
+    live: 'https://kumar-akash-m.github.io/globewave/',
+    art: 'wave',
+    feature: true,
+  },
   {
     name: 'TutorConnect',
     role: 'Full Stack',
@@ -1434,20 +1456,29 @@ export default function App() {
         <section id="projects" className="section section-wide">
           <SectionHeading index="03 — Projects" statement="Things I shipped." />
           <div className="panel-rows">
-            {[0, 2, 4].map((rowStart, row) => (
-              <Reveal key={rowStart} className={`panel-row${row % 2 ? ' panel-row-flip' : ''}`} delay={row * 60}>
-                {PANEL_PROJECTS.slice(rowStart, rowStart + 2).map((p, j) => (
+            {[[0], [1, 2], [3, 4], [5, 6]].map((indices, row) => (
+              <Reveal
+                key={indices[0]}
+                className={`panel-row${row > 0 && (row - 1) % 2 ? ' panel-row-flip' : ''}${
+                  indices.length === 1 ? ' panel-row-feature' : ''
+                }`}
+                delay={row * 60}
+              >
+                {indices.map((i) => {
+                  const p = PANEL_PROJECTS[i]
+                  return (
                   <article key={p.name} className="panel" data-cursor="VIEW">
                     <div className="panel-visual">
                       {ART[p.art]}
                       <span className="panel-ghost" aria-hidden="true">
-                        {String(rowStart + j + 1).padStart(2, '0')}
+                        {String(i + 1).padStart(2, '0')}
                       </span>
-                      <span className="panel-badge">{String(rowStart + j + 1).padStart(2, '0')}</span>
+                      {p.feature && p.live && <span className="panel-live-tag">● Live</span>}
+                      <span className="panel-badge">{String(i + 1).padStart(2, '0')}</span>
                     </div>
                     <div className="panel-body">
                       <p className="panel-eyebrow">
-                        Project {String(rowStart + j + 1).padStart(2, '0')} — {p.role}
+                        Project {String(i + 1).padStart(2, '0')} — {p.role}
                       </p>
                       <h3 className="panel-name">{p.name}</h3>
                       <p className="panel-desc">{p.desc}</p>
@@ -1470,7 +1501,8 @@ export default function App() {
                       </div>
                     </div>
                   </article>
-                ))}
+                  )
+                })}
               </Reveal>
             ))}
           </div>

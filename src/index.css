@@ -876,6 +876,80 @@ html[data-motion="off"] .id-card-swing {
   grid-template-columns: 40fr 60fr;
 }
 
+/* Feature row: one full-width panel, visual left, body right.
+   No slanted seam — there is no neighbour to lean against. */
+.panel-row-feature {
+  grid-template-columns: 1fr;
+}
+
+.panel-row-feature .panel {
+  flex-direction: row;
+}
+
+/* Specificity must beat the slanted-seam rule below
+   (.panel-row .panel:last-child), which would otherwise clip the
+   feature panel's left edge. */
+.panel-row.panel-row-feature .panel:last-child {
+  clip-path: none;
+  margin-left: 0;
+}
+
+.panel-row.panel-row-feature .panel:last-child .panel-visual {
+  padding-left: 0;
+}
+
+.panel-row.panel-row-feature .panel:last-child .panel-body {
+  padding-left: 2.5rem;
+}
+
+.panel-row-feature .panel-visual {
+  flex: 0 0 42%;
+  aspect-ratio: auto;
+  min-height: 300px;
+}
+
+.panel-row-feature .panel-visual svg {
+  width: 156px;
+  height: 156px;
+  /* Keep the broadcast arcs clear of the ghost number */
+  margin-right: 4.5rem;
+}
+
+.panel-row-feature .panel-body {
+  justify-content: center;
+  padding: 2.5rem;
+}
+
+.panel-row-feature .panel-name {
+  font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+}
+
+.panel-row-feature .panel-desc {
+  max-width: 52ch;
+  font-size: 1.05rem;
+}
+
+.panel-live-tag {
+  position: absolute;
+  left: 1.25rem;
+  top: 0.9rem;
+  z-index: 2;
+  background: var(--red);
+  color: var(--cream);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--cream);
+  transition: background-color 200ms ease;
+}
+
+.panel:hover .panel-live-tag {
+  background: var(--ink);
+}
+
 .panel {
   background: var(--cream);
   display: flex;
@@ -1330,6 +1404,27 @@ html[data-motion="off"] .id-card-swing {
   .panel-row,
   .panel-row-flip {
     grid-template-columns: 1fr;
+  }
+
+  .panel-row-feature .panel {
+    flex-direction: column;
+  }
+
+  .panel-row-feature .panel-visual {
+    flex: none;
+    aspect-ratio: 16 / 7.5;
+    min-height: 0;
+  }
+
+  .panel-row-feature .panel-visual svg {
+    width: 104px;
+    height: 104px;
+    margin-right: 0;
+  }
+
+  .panel-row-feature .panel-body,
+  .panel-row-feature .panel:last-child .panel-body {
+    padding: 2rem 1.5rem 1.5rem;
   }
 
   .panel-row .panel:last-child {
